@@ -4,9 +4,7 @@
 
 ## 1.0.1
 
-- Hints and messages no longer use phone numbers as examples.
-
-## 1.0.0
+The first public release.
 
 - Several Telegram accounts in one window, each with its own proxy.
 - A proxy named in the `.json` is filled in for you.
