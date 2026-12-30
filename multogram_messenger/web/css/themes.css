@@ -86,8 +86,19 @@
 	--border-radius: var(--radius);
 	--border-radius-small: var(--radius-sm);
 
+	/* The conversation is one centred column that the message list, the
+	   composer and everything docked to them share: others' messages hang
+	   on its left edge, one's own on its right. `--chat-inset` is what is
+	   left on either side of it, never less than the gutter. The percentage
+	   resolves where the token is used: against the chat pane's width. */
+	--chat-column-width: 840px;
+	--chat-gutter: 16px;
+	--chat-inset: max(var(--chat-gutter), calc((100% - var(--chat-column-width)) / 2));
+	--chat-scrollbar: 6px;
+
 	/* Message-bubble corners. Three round corners plus one tight "tail"
-	   corner on the side the bubble is anchored to. */
+	   corner on the side the bubble is anchored to (written for the left
+	   side; one's own bubbles mirror it, see chat.css). */
 	--border-start-start-radius: 18px;
 	--border-start-end-radius: 18px;
 	--border-end-end-radius: 18px;

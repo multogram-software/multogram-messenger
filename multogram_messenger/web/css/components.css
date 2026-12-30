@@ -657,14 +657,20 @@
 /* ========================================================================== */
 /* Reply banner (right above the message input)                                */
 /* ========================================================================== */
+/* A card of the composer's own glass, floating right above the pill. */
 .reply-banner {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	padding: 8px 16px;
-	background: var(--surface-gradient), var(--surface-color);
-	border-top: 1px solid var(--surface-border-color);
-	border-bottom: 1px solid var(--surface-border-color);
+	margin: 0 0 8px;
+	padding: 8px 12px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--shadow-small), var(--glass-sheen);
 	animation: replyBannerEnter var(--dur) var(--ease-out);
 }
 

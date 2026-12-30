@@ -291,8 +291,8 @@
 /* -------------------------------------------------------------------------- */
 .bot-commands {
 	position: absolute;
-	left: 16px;
-	right: 16px;
+	left: var(--chat-inset);
+	right: var(--chat-inset);
 	bottom: calc(100% - 4px);
 	z-index: 20;
 	display: flex;
@@ -355,8 +355,8 @@
 /* -------------------------------------------------------------------------- */
 .inline-results {
 	position: absolute;
-	left: 16px;
-	right: 16px;
+	left: var(--chat-inset);
+	right: var(--chat-inset);
 	bottom: calc(100% - 4px);
 	z-index: 21;
 	max-height: min(360px, 50vh);
@@ -572,7 +572,7 @@
 /* START / RESTART                                                             */
 /* -------------------------------------------------------------------------- */
 .bot-start-bar {
-	padding: 10px 16px 14px;
+	padding: 10px var(--chat-inset) 14px;
 }
 
 .bot-start-bar.hidden {

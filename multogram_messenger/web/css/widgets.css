@@ -142,7 +142,8 @@
 .scroll-down-button {
 	position: absolute;
 	bottom: 16px;
-	right: 16px;
+	/* Beside the column where there is room, on its edge where there is not. */
+	right: max(var(--chat-gutter), calc(var(--chat-inset) - 56px));
 	z-index: 100;
 	background-color: var(--glass-bg);
 	background-image: var(--surface-gradient);

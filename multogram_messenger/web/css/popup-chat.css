@@ -186,7 +186,6 @@
 	flex: 1;
 	overflow-y: auto;
 	overflow-x: hidden;
-	padding-inline: 12px;
 	display: flex;
 	flex-direction: column;
 }
@@ -271,9 +270,8 @@
 /* those to soft caps relative to the popup's available width so every     */
 /* message — text, gallery, sticker, voice, document — stays fully visible. */
 /* ========================================================================== */
-.popup-chat .messages-list,
-.popup-chat .popup-chat-messages {
-	padding-inline: 12px;
+.popup-chat {
+	--chat-inset: 12px;
 }
 
 .popup-chat .message-bubble {

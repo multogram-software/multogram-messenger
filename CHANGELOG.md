@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.0.2
+
+- Your own messages stand on the right and everyone else's on the left, as in Telegram: in chats, groups and comments.
+- On a wide window the conversation keeps to a column in the middle, in line with the message field.
+- Quotes, forwards, links and files are easier to read in your own messages, in the light theme too.
+- What you post in your own channel looks like a post of the channel.
+- A short conversation starts at the message field, not at the top of the window.
+
 ## 1.0.1
 
 The first public release.

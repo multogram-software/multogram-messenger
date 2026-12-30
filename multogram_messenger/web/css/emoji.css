@@ -240,6 +240,18 @@
 	margin: 6px 0 2px;
 }
 
+/* The place of the time, which stands on the last line of the chips: they
+   wrap before it. The text above needs no such place then. */
+.message-reactions::after {
+	content: '';
+	width: calc(var(--meta-reserve-w, 48px) + var(--meta-extra-w, 0px) - 8px);
+	height: var(--meta-reserve-h, 18px);
+}
+
+.message-text:has(~ .message-reactions)::after {
+	content: none;
+}
+
 .reaction-chip {
 	display: inline-flex;
 	align-items: center;
@@ -414,6 +426,12 @@
 	right: -14px;
 	top: auto;
 	left: auto;
+}
+
+/* One's own bubble carries the strip on its free, left side. */
+.message-item.out .message-content > .quick-reaction-trigger {
+	right: auto;
+	left: -14px;
 }
 
 .quick-reaction-trigger.is-visible {

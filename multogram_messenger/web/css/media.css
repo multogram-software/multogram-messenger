@@ -706,6 +706,17 @@ file-card:active {
 	background: rgba(var(--white-rgb), 0.14);
 }
 
+/* The time of a message that ends with a file stands inside the card, in its
+   lower corner, instead of crossing its edge. */
+.message-body > file-card + .message-meta {
+	right: 11px;
+	bottom: 13px;
+}
+
+file-card:has(+ .message-meta) .file-card-meta {
+	padding-right: var(--meta-reserve-w);
+}
+
 .message-bubble.outgoing file-card:hover {
 	background: rgba(var(--white-rgb), 0.2);
 }

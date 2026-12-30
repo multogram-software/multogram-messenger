@@ -383,18 +383,6 @@
 	padding: 0;
 }
 
-/* The reply preview floats above the pill as a card of the same glass. */
-.comments-thread-reply {
-	margin: 0 0 8px;
-	border: 1px solid var(--surface-border-color);
-	border-radius: var(--radius-lg);
-	background-color: var(--glass-bg);
-	background-image: var(--surface-gradient);
-	-webkit-backdrop-filter: var(--glass-blur);
-	backdrop-filter: var(--glass-blur);
-	box-shadow: var(--shadow-small), var(--glass-sheen);
-}
-
 .comments-thread-reply[hidden] {
 	display: none;
 }
@@ -415,9 +403,5 @@
 @media (max-width: 768px) {
 	.comment-button {
 		height: 42px;
-	}
-
-	.comments-thread-list {
-		padding-inline: 8px;
 	}
 }

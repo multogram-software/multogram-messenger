@@ -74,6 +74,12 @@
 	.chat-header {
 		padding: 10px 12px;
 	}
+
+	/* What the chat leaves beside the avatars; pictures shrink with it. */
+	.message-bubble {
+		max-width: min(30rem, calc(100vw - var(--left-panel-width) - var(--center-panel-width)
+			- 2 * var(--chat-gutter) - 48px));
+	}
 }
 
 /* ========================================================================== */
@@ -280,16 +286,16 @@
 		height: 22px;
 	}
 
-	/* Messages keep a wider bubble cap on small screens since the
-	   composer footer is the limiting factor for legibility. */
-	.messages-list {
-		padding-inline: 10px;
+	:root {
+		--chat-gutter: 10px;
 	}
 
 	.bubbles-group.has-avatar {
 		padding-left: 40px;
 	}
 
+	/* Messages keep a wider bubble cap on small screens since the
+	   composer footer is the limiting factor for legibility. */
 	.message-bubble {
 		max-width: min(82vw, 30rem);
 	}
@@ -298,7 +304,7 @@
 	/* Message input pill                                                 */
 	/* ---------------------------------------------------------------- */
 	.message-input-container {
-		padding: 8px 10px 10px;
+		padding: 8px var(--chat-gutter) 10px;
 	}
 
 	.input-area {

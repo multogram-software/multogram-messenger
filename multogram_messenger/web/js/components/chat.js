@@ -641,7 +641,7 @@ class VirtualScroller {
   addBoundaryElements() {
     const topBoundary = document.createElement('div');
     topBoundary.className = 'top-boundary';
-    topBoundary.style.cssText = 'height: 1px; position: absolute; top: 0; width: 100%;';
+    topBoundary.style.cssText = 'height: 1px; position: absolute; top: 0; left: 0; width: 100%;';
 
     const bottomBoundary = document.createElement('div');
     bottomBoundary.className = 'bottom-boundary';
@@ -798,7 +798,9 @@ class MessageRenderer {
     hasGroupAvatar = false
   ) {
     const messageItem = document.createElement('div');
-    messageItem.className = 'message-item';
+    const own = this.isOwnMessage(message);
+    // `out` puts the row on the right and mirrors its bubble (see chat.css).
+    messageItem.className = own ? 'message-item out' : 'message-item';
     messageItem.dataset.itemId = this.generateDOMElementId();
     messageItem.dataset.messageId = message.id;
     messageItem.dataset.userId = message.sender ? message.sender.id : message.out ? 'self' : 'unknown';
@@ -821,8 +823,8 @@ class MessageRenderer {
     messageContent.className = 'message-content';
 
     const messageBubble = document.createElement('div');
-    messageBubble.className = `message-bubble ${message.out ? 'outgoing' : 'incoming'}`;
-    messageBubble.dataset.messageType = message.out ? 'outgoing' : 'incoming';
+    messageBubble.className = `message-bubble ${own ? 'outgoing' : 'incoming'}`;
+    messageBubble.dataset.messageType = own ? 'outgoing' : 'incoming';
     // Optimistic-send markers: `.is-pending` covers the in-flight
     // upload (spinner + dimmed shimmer), `.awaiting-media` is the
     // shorter post-ack window before the server-side echo replaces
@@ -842,7 +844,7 @@ class MessageRenderer {
     //   - 1-on-1 user / bot dialogs: never show the author header —
     //     the chat header already names the only counterpart.
     //   - broadcast channel: show the channel-name header on every
-    //     incoming post (all posts are from the same channel; the
+    //     post, one's own included (all posts are from the same channel; the
     //     grouping CSS rule that hides repeats is opted out via the
     //     `broadcast-channel` class on the bubbles-group).
     //   - group / supergroup: show only on the first bubble of a
@@ -856,7 +858,7 @@ class MessageRenderer {
     const isForwarded = !!message.forwarded;
 
     const showSenderHeader =
-      !message.out
+      !own
       && !isPersonalChat
       && message.sender
       && (isBroadcastChannel || isFirstInGroup);
@@ -2691,6 +2693,15 @@ class MessageRenderer {
     return MessageRenderer.getDialogType() === 'channel';
   }
 
+  /**
+   * Whether the message is drawn as the account's own: on the right, in the
+   * brand colour. A channel post never is — whoever wrote it, it speaks for
+   * the channel, as in the official apps.
+   */
+  static isOwnMessage(message) {
+    return !!message && !!message.out && !MessageRenderer.isChannelPost(message);
+  }
+
   /** The view count a message carries, or `null` when it has none. */
   static viewsOf(message) {
     if (!message || message.views == null || message.pending || message.failed) return null;
@@ -2979,7 +2990,7 @@ class MessageRenderer {
     const dialogType = this.getDialogType();
     const isPersonalChat = dialogType === 'user' || dialogType === 'private' || dialogType === 'bot';
     const isChannel = dialogType === 'channel';
-    const shouldShowAvatar = !firstMessage.out && !isPersonalChat && !isChannel && firstMessage.sender;
+    const shouldShowAvatar = !this.isOwnMessage(firstMessage) && !isPersonalChat && !isChannel && firstMessage.sender;
 
     // Mark broadcast channel groups so the CSS rule that hides the
     // author header on non-first bubbles is opted out — broadcast
@@ -3658,8 +3669,21 @@ const ChatManager = {
       // any heuristic fallback so the renderer doesn't drop to
       // "Unknown sender" for known authors.
       const fromProfile = message.from && typeof message.from === 'object' ? message.from : null;
+      // An own post without a signature is authored by the channel.
+      const postedIn =
+        message.out && message.from_id == null && MessageRenderer.isChannelPost(message)
+          ? [peer, ChatManager.currentDialog].find((chat) => chat && chat.type === 'channel')
+          : null;
 
-      if (message.out) {
+      if (postedIn) {
+        sender = {
+          id: postedIn.id,
+          name: postedIn.name || '',
+          username: postedIn.username || '',
+          avatar: postedIn.avatar || null,
+          channel: true,
+        };
+      } else if (message.out) {
         const account = AccountsComponent.getCurrentAccount();
         if (account) {
           // The Telegram user id, as on the account's messages the server

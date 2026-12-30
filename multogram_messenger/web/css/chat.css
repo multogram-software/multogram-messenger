@@ -80,13 +80,22 @@
 	flex: 1;
 	overflow-y: auto;
 	overflow-x: hidden;
-	padding-inline: 16px;
+	/* The scrollbar keeps its place, so that both edges of the column line up
+	   with the composer whether the list scrolls or not. */
+	scrollbar-gutter: stable;
+	padding-inline: var(--chat-inset) calc(var(--chat-inset) - var(--chat-scrollbar));
 	display: flex;
 	flex-direction: column;
 	scroll-behavior: auto;
 	-webkit-overflow-scrolling: touch;
 	will-change: scroll-position;
 	contain: layout style paint;
+}
+
+/* A conversation shorter than the pane rests on the composer, as in the
+   official apps, instead of hanging from the header. */
+.messages-list > .bubbles-date-group:first-of-type {
+	margin-top: auto;
 }
 
 .message-group {
@@ -99,18 +108,21 @@
 	display: flex;
 	align-items: flex-end;
 	gap: 8px;
-	padding: 4px 0;
+	padding: 1px 0;
 	position: relative;
 	flex-shrink: 0;
 	width: fit-content;
+	max-width: 100%;
 	transition: opacity var(--transition-normal);
 	will-change: opacity, transform;
 	backface-visibility: hidden;
 	transform: translateZ(0);
 }
 
+/* One's own messages stand on the right edge of the column. */
 .message-item.out {
 	flex-direction: row-reverse;
+	align-self: flex-end;
 }
 
 /* Stacking lift for the message-item that owns the open reaction
@@ -160,6 +172,7 @@
 
 .message-content {
 	position: relative;
+	min-width: 0;
 }
 
 .message-bubble {
@@ -204,6 +217,13 @@
 	border-color: rgba(var(--white-rgb), 0.14);
 	color: rgb(var(--white-rgb));
 	box-shadow: var(--glow-sm);
+}
+
+/* What floats without a bubble casts no brand glow either. */
+.message-item.out .message-bubble.media-only,
+.message-item.out .message-bubble.sticker-only {
+	border-color: transparent;
+	box-shadow: none;
 }
 
 .message-header {
@@ -308,6 +328,12 @@ button.message-forwarded-peer:focus-visible {
 	flex-shrink: 0;
 }
 
+/* Dark text of the light theme would sink into the brand gradient. */
+.message-bubble.outgoing .message-forwarded,
+.message-bubble.outgoing .message-forwarded-name {
+	color: rgb(var(--white-rgb));
+}
+
 .message-body {
 	position: relative;
 	margin: 4px 8px 5px;
@@ -325,11 +351,10 @@ button.message-forwarded-peer:focus-visible {
 	--meta-reserve-w: 68px;
 }
 
-/* Telegram-style inline placeholder. ALWAYS appended to
-   `.message-text` (regardless of whether reactions follow) so the
-   last text line never runs underneath the meta even when the text
-   element itself is `:last-child` of the body. The element is
-   invisible but participates in the line box. */
+/* Telegram-style inline placeholder. Appended to `.message-text` so the
+   last text line never runs underneath the meta; under a strip of
+   reactions the strip keeps that place itself (see emoji.css). The
+   element is invisible but participates in the line box. */
 .message-text::after {
 	content: '';
 	display: inline-block;
@@ -406,7 +431,7 @@ button.message-forwarded-peer:focus-visible {
 	margin: 0;
 	padding: 3px 9px;
 	border-radius: var(--radius-pill);
-	background: var(--secondary-color);
+	background: rgba(var(--black-rgb), 0.5);
 	color: rgb(var(--white-rgb));
 	-webkit-backdrop-filter: blur(8px);
 	backdrop-filter: blur(8px);
@@ -422,6 +447,11 @@ button.message-forwarded-peer:focus-visible {
 	z-index: 5;
 }
 
+/* One's own round ends on the edge of the column, and so does its chip. */
+.message-item.out .message-bubble.round-only .message-meta {
+	right: -8px;
+}
+
 .message-bubble.round-only .message-meta .message-time {
 	color: inherit;
 	font-size: inherit;
@@ -432,12 +462,9 @@ button.message-forwarded-peer:focus-visible {
 	content: none !important;
 }
 
-/* The base body reserves 48px on the right of the second-last block
-   so a non-text element doesn't crash into the inline meta. With the
-   meta now absolute on the round, the reserved gap leaves a dead
-   strip — strip it for every child of a round-only body. */
-.message-bubble.round-only .message-body > .message-reactions {
-	padding-right: 0 !important;
+/* The time stands on the round, so the strip keeps no place for it. */
+.message-bubble.round-only .message-reactions::after {
+	content: none;
 }
 
 .message-text {
@@ -491,6 +518,19 @@ button.message-forwarded-peer:focus-visible {
 	border-radius: 0 6px 6px 0;
 	color: inherit;
 	opacity: 0.95;
+}
+
+.message-bubble.outgoing .message-text code {
+	background: rgba(var(--black-rgb), 0.18);
+}
+
+.message-bubble.outgoing .message-text pre code {
+	background: transparent;
+}
+
+.message-bubble.outgoing .message-text blockquote {
+	border-left-color: rgba(var(--white-rgb), 0.9);
+	background: rgba(var(--white-rgb), 0.14);
 }
 
 .message-text a,
@@ -804,6 +844,26 @@ button.message-forwarded-peer:focus-visible {
 .message-reply[data-color="5"]:hover { background-color: rgba(var(--avatar-blue-rgb),   0.17); }
 .message-reply[data-color="6"]:hover { background-color: rgba(var(--avatar-pink-rgb),   0.17); }
 
+/* On the brand gradient the colours of peers lose their contrast: a quote in
+   one's own message is white on a lighter pane. */
+.message-bubble.outgoing .message-reply,
+.message-bubble.outgoing .message-reply:hover {
+	background: rgba(var(--white-rgb), 0.16);
+	opacity: 1;
+}
+
+.message-bubble.outgoing .message-reply:hover {
+	background: rgba(var(--white-rgb), 0.22);
+}
+
+.message-bubble.outgoing .message-reply::before {
+	background: rgba(var(--white-rgb), 0.9);
+}
+
+.message-bubble.outgoing .reply-header {
+	color: rgb(var(--white-rgb));
+}
+
 .reply-content {
 	flex: 1;
 	min-width: 0;
@@ -881,7 +941,7 @@ button.message-forwarded-peer:focus-visible {
 /* Typing Indicator - Shows when someone is typing */
 /* ========================================================================== */
 .typing-indicator {
-	padding: 12px 16px;
+	padding: 12px var(--chat-inset);
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -946,7 +1006,7 @@ button.message-forwarded-peer:focus-visible {
  * in `chat.js#updateSendButton`).
  * ========================================================================== */
 .message-input-container {
-	padding: 10px 16px 14px;
+	padding: 10px var(--chat-inset) 14px;
 	background: transparent;
 	border-top: none;
 }
@@ -1089,10 +1149,13 @@ button.message-forwarded-peer:focus-visible {
 /* ========================================================================== */
 /* Bubbles Group - Telegram-style message grouping */
 /* ========================================================================== */
+/* A run of messages of one author reads as one block: its bubbles sit close
+   together, the runs keep a clear distance. */
 .bubbles-group {
 	position: relative;
 	display: flex;
 	flex-direction: column;
+	padding-block: 4px;
 }
 
 .bubbles-group.has-avatar {
@@ -1119,7 +1182,8 @@ button.message-forwarded-peer:focus-visible {
 .bubbles-group-avatar-container {
 	position: absolute;
 	left: 0;
-	bottom: 0;
+	/* On the lower edge of the run's last bubble. */
+	bottom: 5px;
 	width: 40px;
 	height: 40px;
 	z-index: 1;
@@ -1165,7 +1229,7 @@ button.message-forwarded-peer:focus-visible {
 }
 
 .bubbles-group .message-item {
-	margin-bottom: 2px;
+	margin-bottom: 1px;
 }
 
 .bubbles-group .message-item:last-child {
@@ -1173,21 +1237,23 @@ button.message-forwarded-peer:focus-visible {
 }
 
 /* ========================================================================== */
-/* Message Bubbles - Group radius adjustments */
+/* Message Bubbles - corners */
 /* ========================================================================== */
-.message-item.message-first-in-group .message-bubble {
-	border-top-left-radius: var(--border-start-start-radius);
-	border-top-right-radius: var(--border-start-end-radius);
+/* The side a run hangs on is a straight line with tight corners: only its
+   first bubble opens it with a round one. The other side stays round. */
+.message-item:not(.message-first-in-group) .message-bubble {
+	border-top-left-radius: var(--border-end-start-radius);
 }
 
-.message-item.message-last-in-group .message-bubble {
-	border-bottom-left-radius: var(--border-end-start-radius);
-	border-bottom-right-radius: var(--border-end-end-radius);
+/* One's own bubbles are the mirror image. */
+.message-item.out .message-bubble {
+	border-bottom-left-radius: var(--border-end-end-radius);
+	border-bottom-right-radius: var(--border-end-start-radius);
 }
 
-.message-item:not(.message-first-in-group):not(.message-last-in-group) .message-bubble {
-	border-bottom-left-radius: var(--border-radius-small);
-	border-top-left-radius: var(--border-radius-small);
+.message-item.out:not(.message-first-in-group) .message-bubble {
+	border-top-left-radius: var(--border-start-end-radius);
+	border-top-right-radius: var(--border-end-start-radius);
 }
 
 /* ========================================================================== */
@@ -1195,25 +1261,10 @@ button.message-forwarded-peer:focus-visible {
 /* ========================================================================== */
 .bubbles-group .message-item .message-bubble.incoming {
 	background: var(--secondary-color);
-	margin-left: 0;
 }
 
 .bubbles-group .message-item .message-bubble.outgoing {
 	background: var(--brand-gradient);
-	margin-right: 0;
-}
-
-.bubbles-group .message-item.message-first-in-group .message-bubble.outgoing {
-	border-top-right-radius: var(--border-start-end-radius);
-}
-
-.bubbles-group .message-item.message-last-in-group .message-bubble.outgoing {
-	border-bottom-right-radius: var(--border-end-end-radius);
-}
-
-.bubbles-group .message-item:not(.message-first-in-group):not(.message-last-in-group) .message-bubble.outgoing {
-	border-top-right-radius: var(--border-radius-small);
-	border-bottom-right-radius: var(--border-radius-small);
 }
 
 /* ========================================================================== */
