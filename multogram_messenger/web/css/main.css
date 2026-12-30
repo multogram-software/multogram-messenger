@@ -1,0 +1,188 @@
+/* Messenger - Main CSS (core / global)
+ *
+ * Color tokens, typography, dimensions, transitions and shadows live in
+ * `themes.css`. This file owns the cross-cutting concerns: reset, body
+ * defaults, scrollbars, utility classes, responsive breakpoints and a
+ * handful of GPU-friendly performance hints.
+ */
+
+/* ========================================================================== */
+/* Reset and Base Styles                                                       */
+/* ========================================================================== */
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+html,
+body {
+	height: 100%;
+	font-family: var(--font-family);
+	font-size: var(--font-size-base);
+	line-height: 1.4;
+	color: var(--text-color);
+	background: var(--primary-color);
+	overflow: hidden;
+}
+
+/* Form controls do NOT inherit typography from `body` by default — the
+   UA stylesheet pins them to a built-in font. Forcing `font: inherit`
+   makes every `<input>`, `<textarea>`, `<button>` and `<select>` pick
+   up the project's `--font-family` chain. */
+input,
+textarea,
+button,
+select,
+optgroup {
+	font: inherit;
+	color: inherit;
+}
+
+/* ========================================================================== */
+/* Scrollbars                                                                  */
+/* ========================================================================== */
+body::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+}
+
+body::-webkit-scrollbar-thumb {
+	background: rgba(var(--white-rgb), 0.25);
+	border-radius: var(--radius-pill);
+}
+
+body::-webkit-scrollbar-thumb:hover {
+	background: rgba(var(--white-rgb), 0.5);
+}
+
+body::-webkit-scrollbar-corner {
+	background: transparent;
+}
+
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--border-color);
+	border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--text-muted-color);
+}
+
+.dialogs-list::-webkit-scrollbar,
+.messages-list::-webkit-scrollbar {
+	width: 6px;
+}
+
+.dialogs-list::-webkit-scrollbar-thumb,
+.messages-list::-webkit-scrollbar-thumb {
+	background: var(--border-color);
+	border-radius: 3px;
+	opacity: 0.5;
+}
+
+.dialogs-list::-webkit-scrollbar-thumb:hover,
+.messages-list::-webkit-scrollbar-thumb:hover {
+	background: var(--text-muted-color);
+	opacity: 0.8;
+}
+
+/* ========================================================================== */
+/* Utility Classes                                                             */
+/* ========================================================================== */
+.hidden {
+	display: none !important;
+}
+
+/* The `hidden` attribute, made to actually hide.
+   The UA rule for it is `[hidden] { display: none }` — a bare attribute
+   selector that loses to any class rule carrying a `display`, so a
+   component styled as `.thing { display: flex }` stays on screen while
+   its markup says it is hidden. That has already been patched
+   per-component three times in this codebase; owning it once here stops
+   the next component from having to discover it again. */
+[hidden] {
+	display: none !important;
+}
+
+.visible {
+	display: block !important;
+}
+
+.flex {
+	display: flex;
+}
+
+.flex-center {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.text-center {
+	text-align: center;
+}
+
+.text-ellipsis {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ========================================================================== */
+/* Responsive Design                                                           */
+/* Cross-cutting responsive rules live in `responsive.css`; this file only    */
+/* keeps the universally-applicable scrollbar / utility / print bits below.   */
+/* ========================================================================== */
+
+/* ========================================================================== */
+/* Print Styles                                                                */
+/* ========================================================================== */
+@media print {
+
+	.left-panel,
+	.center-panel,
+	.message-input-container,
+	.chat-header {
+		display: none !important;
+	}
+
+	.right-panel {
+		width: 100% !important;
+	}
+
+	.messages-list {
+		overflow: visible !important;
+		height: auto !important;
+	}
+}
+
+/* ========================================================================== */
+/* Performance Optimizations                                                   */
+/* ========================================================================== */
+.message-item,
+.dialog-item,
+.account-item {
+	will-change: transform;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+	transform: translateZ(0);
+}
+
+.messages-list * {
+	contain: layout style;
+	pointer-events: auto;
+}
+
+.messages-content>div[style*="height"] {
+	flex-shrink: 0;
+}

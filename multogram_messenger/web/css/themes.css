@@ -1,0 +1,669 @@
+/* Messenger - Themes (single source of truth for color tokens)
+ *
+ * Color system
+ * ------------
+ * Each theme color is defined as a raw RGB triplet (`--xxx-rgb: R, G, B`)
+ * and exposed as a solid alias (`--xxx-color: rgb(var(--xxx-rgb))`).
+ *
+ * Usage in stylesheets:
+ *   color: var(--text-color);                       solid color
+ *   background: rgba(var(--accent-rgb), 0.2);       custom alpha
+ *
+ * Theme overrides only swap the triplets — the solid aliases pick up
+ * the new values automatically through the var() indirection.
+ */
+
+/* ========================================================================== */
+/* Foundation tokens — theme-agnostic constants                                */
+/* ========================================================================== */
+:root {
+	/* Pure black / white triplets for hover overlays, shadows, etc. */
+	--white-rgb: 255, 255, 255;
+	--black-rgb: 0, 0, 0;
+
+	/* Glass / scrim overlays kept identical across themes — they sit on
+	   top of media (which is always dark to the eye). */
+	--scrim-rgb: 8, 12, 18;
+	--glass-rgb: 20, 28, 40;
+
+	/* Sender / avatar palette (driven by `[data-color="0..6"]`) */
+	--avatar-red-rgb: 212, 82, 70;
+	--avatar-orange-rgb: 246, 129, 54;
+	--avatar-violet-rgb: 108, 97, 223;
+	--avatar-green-rgb: 70, 186, 67;
+	--avatar-cyan-rgb: 92, 175, 250;
+	--avatar-blue-rgb: 64, 138, 207;
+	--avatar-pink-rgb: 217, 85, 116;
+	--avatar-archive-rgb: 153, 153, 153;
+	--avatar-deleted-from-rgb: 177, 184, 194;
+	--avatar-deleted-to-rgb: 125, 134, 148;
+
+	--avatar-red-color: rgb(var(--avatar-red-rgb));
+	--avatar-orange-color: rgb(var(--avatar-orange-rgb));
+	--avatar-violet-color: rgb(var(--avatar-violet-rgb));
+	--avatar-green-color: rgb(var(--avatar-green-rgb));
+	--avatar-cyan-color: rgb(var(--avatar-cyan-rgb));
+	--avatar-blue-color: rgb(var(--avatar-blue-rgb));
+	--avatar-pink-color: rgb(var(--avatar-pink-rgb));
+
+	/* Emoji skin-tone palette (Fitzpatrick scale, decorative swatches
+	   shown in the picker — not theme-dependent). */
+	--skin-tone-1-color: rgb(253, 188, 180);
+	--skin-tone-2-color: rgb(241, 194, 125);
+	--skin-tone-3-color: rgb(224, 172, 105);
+	--skin-tone-4-color: rgb(208, 142, 104);
+	--skin-tone-5-color: rgb(170, 126, 96);
+	--skin-tone-6-color: rgb(139, 106, 71);
+
+	/* Entity-type tags (user / bot / channel / group) */
+	--entity-user-rgb: 78, 161, 255;
+	--entity-bot-rgb: 163, 124, 255;
+	--entity-channel-rgb: 242, 155, 58;
+	--entity-group-rgb: 95, 195, 107;
+
+	--entity-user-color: rgb(var(--entity-user-rgb));
+	--entity-bot-color: rgb(var(--entity-bot-rgb));
+	--entity-channel-color: rgb(var(--entity-channel-rgb));
+	--entity-group-color: rgb(var(--entity-group-rgb));
+
+	/* Dimensions */
+	--left-panel-width: 80px;
+	--center-panel-width: 336px;
+
+	/* ── Radius scale ─────────────────────────────────────────────────────
+	   A real ladder instead of one flat 8px. This is the single change that
+	   moves the shell from "utilitarian panel app" to "modern messenger":
+	   small square controls stay crisp at `sm`, cards and fields sit at the
+	   base step, floating surfaces (menus, modals, the composer pill) take
+	   the two larger steps. `--border-radius*` are kept as aliases so every
+	   existing consumer picks up the new scale without being rewritten. */
+	--radius-sm: 8px;
+	--radius: 12px;
+	--radius-lg: 16px;
+	--radius-xl: 22px;
+	--radius-pill: 999px;
+
+	--border-radius: var(--radius);
+	--border-radius-small: var(--radius-sm);
+
+	/* Message-bubble corners. Three round corners plus one tight "tail"
+	   corner on the side the bubble is anchored to. */
+	--border-start-start-radius: 18px;
+	--border-start-end-radius: 18px;
+	--border-end-end-radius: 18px;
+	--border-end-start-radius: 6px;
+
+	/* Typography: the system's own text and emoji fonts. Noto Color Emoji has
+	   digits and a wide space of its own, so on Linux it stands after the text. */
+	--font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Segoe UI Emoji', sans-serif, 'Noto Color Emoji';
+	--font-size-xs: 11px;
+	--font-size-sm: 13px;
+	--font-size-base: 14px;
+	--font-size-lg: 16px;
+	--font-size-xl: 20px;
+
+	/* ── Motion ───────────────────────────────────────────────────────────
+	   `--ease-out` decelerates hard at the end, which is what makes a hover
+	   read as responsive rather than floaty; `--ease-spring` overshoots
+	   slightly and is reserved for things that should "pop" (send button,
+	   selection dots, reaction chips). The legacy `--transition-*` names are
+	   restated on top of the ladder — they are written as
+	   `<duration> <easing>` pairs, so every existing
+	   `transition: background var(--transition-fast)` upgrades in place. */
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--dur-fast: 130ms;
+	--dur: 200ms;
+	--dur-slow: 320ms;
+
+	/* Transitions */
+	--transition-fast: var(--dur-fast) var(--ease-out);
+	--transition-normal: var(--dur) var(--ease-out);
+	--transition-slow: var(--dur-slow) var(--ease-out);
+
+	/* ---------------------------------------------------------------------
+	   Web-interface surface language (adapted from the web UI builder)
+	   ---------------------------------------------------------------------
+	   The whole visual concept is a tinted "surface" — a vertical gradient
+	   painted from the brand accent at two very low alphas, framed by a
+	   faint accent border, with a soft accent focus ring on interaction:
+
+	     background: linear-gradient(180deg,
+	         rgba(var(--accent-rgb), var(--surface-fill)) 0%,
+	         rgba(var(--accent-rgb), var(--surface-tint)) 100%);
+
+	   `--surface-*` alpha stops are theme-adaptive (defined per theme
+	   below); the composite tokens here reference them through var()
+	   indirection so a single theme swap re-tints every surface.
+
+	   `--ease-web` is the shared cubic-bezier that gives controls the
+	   springy, deliberate feel of the web interface. */
+	--ease-web: var(--ease-out);
+	--transition-web: all var(--dur) var(--ease-out);
+
+	/* ── Brand ────────────────────────────────────────────────────────────
+	   One gradient definition every accent surface pulls from — outgoing
+	   bubbles, the send disc, primary buttons, active pills, unread badges
+	   and selection markers all read as the same brand rather than as a
+	   handful of one-off gradients.
+
+	   `--accent-alt-rgb` is the gradient's far stop. Standalone it falls
+	   back to the accent's hover shade (a single-hue ramp); the Multogram
+	   host overrides it with the interface's own secondary, so the
+	   messenger's brand gradient becomes the exact rose→fuchsia sweep the
+	   rest of the app uses. */
+	--accent-alt-rgb: var(--accent-hover-rgb);
+	--accent-alt-color: rgb(var(--accent-alt-rgb));
+
+	--brand-gradient: linear-gradient(135deg,
+		rgb(var(--accent-rgb)) 0%,
+		rgb(var(--accent-alt-rgb)) 100%);
+	--brand-gradient-hover: linear-gradient(135deg,
+		rgb(var(--accent-hover-rgb)) 0%,
+		rgb(var(--accent-alt-rgb)) 100%);
+	/* Horizontal variant for hairline accents (progress bars, active
+	   underlines) and a translucent one for wash-only accent surfaces. */
+	--brand-gradient-line: linear-gradient(90deg,
+		rgb(var(--accent-rgb)) 0%,
+		rgb(var(--accent-alt-rgb)) 100%);
+	--brand-gradient-soft: linear-gradient(135deg,
+		rgba(var(--accent-rgb), var(--surface-fill-active)) 0%,
+		rgba(var(--accent-alt-rgb), var(--surface-tint)) 100%);
+
+	/* Raw translucent accent sheen — sits on top of an already-opaque
+	   parent (panel / bubble / chat bg) or fills a control directly. */
+	--surface-gradient: linear-gradient(180deg,
+		rgba(var(--accent-rgb), var(--surface-fill)) 0%,
+		rgba(var(--accent-rgb), var(--surface-tint)) 100%);
+	--surface-gradient-hover: linear-gradient(180deg,
+		rgba(var(--accent-rgb), var(--surface-fill-hover)) 0%,
+		rgba(var(--accent-rgb), var(--surface-fill)) 100%);
+	--surface-gradient-active: linear-gradient(180deg,
+		rgba(var(--accent-rgb), var(--surface-fill-active)) 0%,
+		rgba(var(--accent-rgb), var(--surface-fill)) 100%);
+
+	/* Diagonal variant — used for larger cards / headers where a 135deg
+	   sweep reads better than a straight vertical wash. */
+	--surface-gradient-diag: linear-gradient(135deg,
+		rgba(var(--accent-rgb), var(--surface-fill)) 0%,
+		rgba(var(--accent-rgb), var(--surface-tint)) 60%,
+		transparent 100%);
+
+	/* Opaque composites — the sheen layered over a solid base so the
+	   surface stays fully opaque (menus, modals, panels, bubbles). */
+	--surface-panel: var(--surface-gradient), var(--secondary-color);
+	--surface-panel-raised: var(--surface-gradient), var(--surface-color);
+	--surface-panel-hover: var(--surface-gradient-hover), var(--surface-color);
+
+	/* Structural shell surface — the accent sheen laid over the dark app base
+	   (primary), mirroring the web interface's navigation rail: a subtle brand
+	   wash on the near-black background, not a flat gray. Layering over the
+	   darkest base (rather than the mid-tone secondary) is what keeps the tint
+	   elegant instead of muddy. Kept for the surfaces that must stay opaque
+	   (media chrome, popup chat); the main shell panels use the glass pair
+	   below so the application backdrop reads through them. */
+	--surface-shell: var(--surface-gradient), var(--primary-color);
+
+	/* Accent-tinted borders */
+	--surface-border-color: rgba(var(--accent-rgb), var(--surface-border));
+	--surface-border-color-hover: rgba(var(--accent-rgb), var(--surface-border-hover));
+
+	/* Structural separator. Brand-tinted rather than grey, so dividers
+	   belong to the palette instead of cutting across it. */
+	--hairline-color: rgba(var(--accent-rgb), var(--surface-border));
+	--hairline: 1px solid var(--hairline-color);
+
+	/* Focus / hover rings (mirror the web interface's 3px accent halo) */
+	--focus-ring: 0 0 0 3px rgba(var(--accent-rgb), var(--surface-fill));
+	--focus-ring-strong: 0 0 0 3px rgba(var(--accent-rgb), var(--surface-fill-active));
+
+	/* ── Glass ────────────────────────────────────────────────────────────
+	   The shell panels are panes laid OVER the application backdrop, not
+	   strips painted beside it: the blur is what lets the backdrop's light
+	   pools read through the navigation. Everything that floats — rail,
+	   dialogs panel, chat header, composer pill, menus, modals, toasts —
+	   shares these three so the whole app reads as one material.
+	   `--glass-bg` is per-theme (see below); the blur and the top sheen are
+	   constant. */
+	--glass-blur: blur(18px) saturate(1.6);
+
+	/* Vertical brand wash laid on top of the glass so a pane is lit from
+	   its own top edge rather than being an evenly-tinted sheet. */
+	--glass-wash: linear-gradient(180deg,
+		rgba(var(--accent-rgb), var(--surface-fill)) 0%,
+		rgba(var(--accent-rgb), var(--surface-tint)) 55%,
+		transparent 100%);
+
+	/* ── Scrim ────────────────────────────────────────────────────────────
+	   The layer a modal / dialog lays over the shell. It is a material,
+	   not a sheet of paint: the tint dims the interface and the blur
+	   pushes it out of focus, so the card on top reads as a pane over the
+	   same room rather than as a separate window.
+
+	   `--scrim-blur-none` is the resting state the blur animates FROM. It
+	   is written with the same filter-function list as `--scrim-blur` so
+	   the two interpolate cleanly — a bare `blur(0px)` would leave the
+	   `saturate` step to be padded during the transition.
+
+	   Anything that fades a scrim in must animate `opacity` on the scrim
+	   ELEMENT ITSELF, never on an ancestor: an ancestor with `opacity` (or
+	   `will-change: opacity`) becomes a backdrop root, and a
+	   `backdrop-filter` inside it then has nothing left to sample. */
+	--scrim-blur: blur(10px) saturate(1.15);
+	--scrim-blur-none: blur(0px) saturate(1);
+	--scrim-bg: rgba(var(--scrim-rgb), 0.62);
+
+	/* ── Coloured light ───────────────────────────────────────────────────
+	   Not a drop shadow — a glow that picks up the brand hue, which is what
+	   makes a flat dark UI feel lit rather than printed. */
+	--glow-sm: 0 2px 10px -2px rgba(var(--accent-rgb), 0.35);
+	--glow: 0 6px 22px -6px rgba(var(--accent-rgb), 0.45);
+	--glow-lg: 0 12px 40px -10px rgba(var(--accent-rgb), 0.5);
+}
+
+/* ========================================================================== */
+/* Dark theme (default)                                                        */
+/* ========================================================================== */
+:root,
+[data-theme="dark"] {
+	/* Surface palette */
+	--primary-rgb: 14, 22, 33;
+	--secondary-rgb: 23, 33, 43;
+	--surface-rgb: 24, 37, 51;
+	--surface-alt-rgb: 43, 82, 120;
+
+	/* Brand accent */
+	--accent-rgb: 51, 144, 236;
+	--accent-hover-rgb: 41, 128, 216;
+
+	/* Error hover (darker red used for danger button hovers) */
+	--error-hover-rgb: 201, 46, 42;
+
+	/* Text */
+	--text-rgb: 255, 255, 255;
+	--text-muted-rgb: 138, 150, 165;
+
+	/* Lines */
+	--border-rgb: 41, 55, 72;
+
+	/* Status */
+	--success-rgb: 100, 181, 100;
+	--warning-rgb: 230, 196, 65;
+	--error-rgb: 229, 57, 53;
+	--error-soft-rgb: 245, 136, 126;
+
+	/* Sender highlight in search results */
+	--user-tag-rgb: 93, 170, 211;
+
+	/* Solid color aliases — consume from triplets via rgb(). The secondary and
+	   surface triplets are the brand accent blended into the dark app base
+	   (derived from the live host palette by the messenger host, or the tuned
+	   defaults below when standalone), so these surfaces read as on-brand
+	   tinted surfaces rather than a flat gray. Because the tint lives in the
+	   triplet, it also reaches every translucent overlay, the emoji-picker
+	   shadow DOM and the loading shimmer. */
+	--primary-color: rgb(var(--primary-rgb));
+	--secondary-color: rgb(var(--secondary-rgb));
+	--surface-color: rgb(var(--surface-rgb));
+	--surface-alt-color: rgb(var(--surface-alt-rgb));
+	--accent-color: rgb(var(--accent-rgb));
+	--accent-hover-color: rgb(var(--accent-hover-rgb));
+	--text-color: rgb(var(--text-rgb));
+	--text-muted-color: rgb(var(--text-muted-rgb));
+	--border-color: rgb(var(--border-rgb));
+	--success-color: rgb(var(--success-rgb));
+	--warning-color: rgb(var(--warning-rgb));
+	--error-color: rgb(var(--error-rgb));
+	--error-hover-color: rgb(var(--error-hover-rgb));
+	--error-soft-color: rgb(var(--error-soft-rgb));
+	--user-tag-color: rgb(var(--user-tag-rgb));
+
+	/* Composite tokens */
+	--message-selected-color: rgba(var(--accent-rgb), 0.2);
+
+	/* Surface-gradient alpha stops — dark tuning (subtle sheen on a dark
+	   navy background, mirrors the web interface's `.mode-dark`). */
+	--surface-tint: 0.04;
+	--surface-fill: 0.09;
+	--surface-fill-hover: 0.14;
+	--surface-fill-active: 0.18;
+	--surface-border: 0.24;
+	--surface-border-hover: 0.38;
+
+	/* Shadows. Two stops rather than one — a soft ambient wash plus a
+	   tighter contact shadow reads as real depth instead of a grey halo.
+	   On a dark canvas the depth has to come from near-black; the
+	   light-mode opacities simply vanish here, so they roughly triple. */
+	--shadow-small: 0 1px 2px rgba(var(--black-rgb), 0.4), 0 1px 3px rgba(var(--black-rgb), 0.3);
+	--shadow-medium: 0 2px 6px rgba(var(--black-rgb), 0.42), 0 8px 20px -6px rgba(var(--black-rgb), 0.5);
+	--shadow-large: 0 4px 12px rgba(var(--black-rgb), 0.45), 0 20px 40px -10px rgba(var(--black-rgb), 0.55);
+	--shadow-xl: 0 8px 20px rgba(var(--black-rgb), 0.5), 0 40px 80px -20px rgba(var(--black-rgb), 0.65);
+
+	/* Dark glass is a tinted pane over the backdrop, not frosted white. */
+	--glass-bg: rgba(var(--primary-rgb), 0.66);
+	--glass-sheen: inset 0 1px 0 0 rgba(var(--white-rgb), 0.06);
+
+	/* Fields sit DEEPER than the panel that holds them: on a dark canvas
+	   that means darker than it, not lighter, with the inset shadow
+	   carrying most of the depth cue. */
+	--field-bg: rgba(var(--black-rgb), 0.22);
+	--field-inset: inset 0 1px 2px rgba(var(--black-rgb), 0.38);
+
+	/* ── Application backdrop ──────────────────────────────────────────
+	   Three brand-hued light pools over the app base, so the shell has an
+	   actual backdrop for its glass panes to float on instead of a flat
+	   fill. On a dark canvas this carries real weight — it is the only
+	   thing separating the UI from a black rectangle. */
+	--app-backdrop:
+		radial-gradient(1120px 620px at 6% -8%, rgba(var(--accent-rgb), 0.20), transparent 60%),
+		radial-gradient(940px 560px at 98% 2%, rgba(var(--accent-alt-rgb), 0.15), transparent 58%),
+		radial-gradient(1280px 720px at 50% 112%, rgba(var(--accent-rgb), 0.10), transparent 62%);
+
+	/* Media-tile shimmer (loading sweep). The base sits a hair lighter
+	   than the tile background so empty tiles read as "loading" before
+	   the band passes through; the highlight is the soft glint that
+	   travels left-to-right. */
+	--shimmer-base: rgba(var(--accent-rgb), 0.07);
+	--shimmer-highlight: rgba(var(--accent-rgb), 0.16);
+}
+
+/* ========================================================================== */
+/* Light theme                                                                 */
+/* ========================================================================== */
+[data-theme="light"] {
+	--primary-rgb: 255, 255, 255;
+	--secondary-rgb: 247, 247, 247;
+	--surface-rgb: 242, 242, 242;
+	--surface-alt-rgb: 232, 232, 232;
+
+	--accent-rgb: 0, 122, 255;
+	--accent-hover-rgb: 0, 100, 220;
+
+	--text-rgb: 0, 0, 0;
+	--text-muted-rgb: 142, 142, 147;
+
+	--border-rgb: 198, 198, 200;
+
+	--success-rgb: 52, 199, 89;
+	--warning-rgb: 255, 149, 0;
+	--error-rgb: 255, 59, 48;
+	--error-hover-rgb: 220, 50, 40;
+	--error-soft-rgb: 255, 125, 125;
+
+	--message-selected-color: rgba(var(--accent-rgb), 0.1);
+
+	/* Surface-gradient alpha stops — light tuning (stronger sheen so the
+	   accent wash stays visible on a white background). */
+	--surface-tint: 0.06;
+	--surface-fill: 0.12;
+	--surface-fill-hover: 0.18;
+	--surface-fill-active: 0.24;
+	--surface-border: 0.28;
+	--surface-border-hover: 0.42;
+
+	--shadow-small: 0 1px 2px rgba(16, 12, 24, 0.06), 0 1px 3px rgba(16, 12, 24, 0.05);
+	--shadow-medium: 0 2px 4px rgba(16, 12, 24, 0.06), 0 6px 16px -4px rgba(16, 12, 24, 0.10);
+	--shadow-large: 0 4px 8px rgba(16, 12, 24, 0.06), 0 16px 32px -8px rgba(16, 12, 24, 0.14);
+	--shadow-xl: 0 8px 16px rgba(16, 12, 24, 0.07), 0 32px 64px -16px rgba(16, 12, 24, 0.20);
+
+	/* Light glass is frosted white; the sheen along the top edge is what
+	   sells it as a pane rather than a translucent rectangle. */
+	--glass-bg: rgba(var(--white-rgb), 0.72);
+	--glass-sheen: inset 0 1px 0 0 rgba(var(--white-rgb), 0.6);
+	--scrim-bg: rgba(var(--scrim-rgb), 0.28);
+
+	--field-bg: rgba(var(--white-rgb), 0.55);
+	--field-inset: inset 0 1px 2px rgba(16, 12, 24, 0.07);
+
+	--app-backdrop:
+		radial-gradient(1120px 620px at 6% -8%, rgba(var(--accent-rgb), 0.13), transparent 60%),
+		radial-gradient(940px 560px at 98% 2%, rgba(var(--accent-alt-rgb), 0.10), transparent 58%),
+		radial-gradient(1280px 720px at 50% 112%, rgba(var(--accent-rgb), 0.08), transparent 62%);
+
+	--shimmer-base: rgba(var(--accent-rgb), 0.09);
+	--shimmer-highlight: rgba(var(--accent-rgb), 0.18);
+}
+
+/* Auto theme (follows system preference when no explicit data-theme is set) */
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme]) {
+		--primary-rgb: 255, 255, 255;
+		--secondary-rgb: 247, 247, 247;
+		--surface-rgb: 242, 242, 242;
+		--surface-alt-rgb: 232, 232, 232;
+
+		--accent-rgb: 0, 122, 255;
+		--accent-hover-rgb: 0, 100, 220;
+
+		--text-rgb: 0, 0, 0;
+		--text-muted-rgb: 142, 142, 147;
+
+		--border-rgb: 198, 198, 200;
+
+		--success-rgb: 52, 199, 89;
+		--warning-rgb: 255, 149, 0;
+		--error-rgb: 255, 59, 48;
+		--error-soft-rgb: 255, 125, 125;
+
+		--message-selected-color: rgba(var(--accent-rgb), 0.1);
+
+		--surface-tint: 0.06;
+		--surface-fill: 0.12;
+		--surface-fill-hover: 0.18;
+		--surface-fill-active: 0.24;
+		--surface-border: 0.28;
+		--surface-border-hover: 0.42;
+
+		--shadow-small: 0 1px 2px rgba(16, 12, 24, 0.06), 0 1px 3px rgba(16, 12, 24, 0.05);
+		--shadow-medium: 0 2px 4px rgba(16, 12, 24, 0.06), 0 6px 16px -4px rgba(16, 12, 24, 0.10);
+		--shadow-large: 0 4px 8px rgba(16, 12, 24, 0.06), 0 16px 32px -8px rgba(16, 12, 24, 0.14);
+		--shadow-xl: 0 8px 16px rgba(16, 12, 24, 0.07), 0 32px 64px -16px rgba(16, 12, 24, 0.20);
+
+		--glass-bg: rgba(var(--white-rgb), 0.72);
+		--glass-sheen: inset 0 1px 0 0 rgba(var(--white-rgb), 0.6);
+		--scrim-bg: rgba(var(--scrim-rgb), 0.28);
+
+		--field-bg: rgba(var(--white-rgb), 0.55);
+		--field-inset: inset 0 1px 2px rgba(16, 12, 24, 0.07);
+
+		--app-backdrop:
+			radial-gradient(1120px 620px at 6% -8%, rgba(var(--accent-rgb), 0.13), transparent 60%),
+			radial-gradient(940px 560px at 98% 2%, rgba(var(--accent-alt-rgb), 0.10), transparent 58%),
+			radial-gradient(1280px 720px at 50% 112%, rgba(var(--accent-rgb), 0.08), transparent 62%);
+
+		--shimmer-base: rgba(15, 25, 40, 0.05);
+		--shimmer-highlight: rgba(15, 25, 40, 0.10);
+	}
+}
+
+/* ========================================================================== */
+/* Theme transition + per-theme tweaks                                         */
+/* ========================================================================== */
+* {
+	transition: background-color var(--transition-fast),
+		border-color var(--transition-fast),
+		color var(--transition-fast);
+}
+
+.no-transition * {
+	transition: none !important;
+}
+
+[data-theme="light"] .splash-screen {
+	background: var(--primary-color);
+}
+
+/* Light mode used to swap every hover for a flat grey wash, which broke the
+   brand-tinted surface language exactly where it is hardest to see. The
+   surface tokens already carry a per-mode alpha ladder (`--surface-fill*`
+   step up in light mode), so the shared rules are correct in both modes and
+   these overrides are gone. Only the emoji grid keeps a neutral hover: its
+   tiles sit on the picker's own shadow-DOM surface, not on the app's. */
+[data-theme="light"] .typing-dots span {
+	background: var(--text-muted-color);
+}
+
+[data-theme="light"] .emoji-item:hover {
+	background: rgba(var(--accent-rgb), 0.10);
+}
+
+[data-theme="light"] .reaction-chip:hover {
+	background: rgba(var(--accent-rgb), 0.1);
+}
+
+/* Bubble elevation is theme-adaptive: a 10% black is invisible on a dark
+   canvas, a 30% black is a smudge on a light one. Outgoing bubbles are
+   deliberately excluded — they carry the brand glow set in `chat.css`, and a
+   grey drop shadow underneath it only muddies the colour. */
+[data-theme="light"] .message-item:not(.out) .message-bubble {
+	box-shadow: 0 1px 2px rgba(var(--black-rgb), 0.06), 0 2px 8px -2px rgba(var(--black-rgb), 0.08);
+}
+
+[data-theme="dark"] .message-item:not(.out) .message-bubble {
+	box-shadow: 0 1px 2px rgba(var(--black-rgb), 0.28), 0 4px 12px -4px rgba(var(--black-rgb), 0.35);
+}
+
+/* Focus rings keep the field's inset depth underneath them — dropping it
+   would make a focused input pop forward out of the form. */
+[data-theme="light"] .search-input:focus,
+[data-theme="light"] .form-group input:focus,
+[data-theme="light"] .form-group textarea:focus {
+	box-shadow: var(--field-inset), 0 0 0 3px rgba(var(--accent-rgb), 0.16);
+}
+
+[data-theme="dark"] .search-input:focus,
+[data-theme="dark"] .form-group input:focus,
+[data-theme="dark"] .form-group textarea:focus {
+	box-shadow: var(--field-inset), 0 0 0 3px rgba(var(--accent-rgb), 0.24);
+}
+
+/* High-contrast adjustments */
+@media (prefers-contrast: high) {
+	:root {
+		--border-rgb: 128, 128, 128;
+	}
+
+	[data-theme="light"] {
+		--text-rgb: 0, 0, 0;
+		--text-muted-rgb: 102, 102, 102;
+		--border-rgb: 0, 0, 0;
+	}
+
+	[data-theme="dark"] {
+		--text-rgb: 255, 255, 255;
+		--text-muted-rgb: 204, 204, 204;
+		--border-rgb: 255, 255, 255;
+	}
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+	* {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+
+	.logo-icon,
+	.typing-dots span,
+	.emoji-bounce {
+		animation: none;
+	}
+}
+
+/* Print styles (theme-agnostic) */
+@media print {
+	:root {
+		--primary-rgb: 255, 255, 255;
+		--secondary-rgb: 255, 255, 255;
+		--text-rgb: 0, 0, 0;
+		--text-muted-rgb: 102, 102, 102;
+		--accent-rgb: 0, 0, 0;
+		--border-rgb: 204, 204, 204;
+	}
+
+	.message-bubble {
+		border: 1px solid var(--border-color) !important;
+		box-shadow: none !important;
+	}
+
+	.message-item.out .message-bubble {
+		background: rgb(var(--white-rgb)) !important;
+		color: rgb(var(--black-rgb)) !important;
+	}
+}
+
+/* Theme picker UI */
+.theme-picker {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.theme-option {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	border: 2px solid var(--border-color);
+	cursor: pointer;
+	transition: all var(--transition-fast);
+	position: relative;
+	overflow: hidden;
+}
+
+.theme-option.active {
+	border-color: var(--accent-color);
+	transform: scale(1.1);
+}
+
+.theme-option.light {
+	background: linear-gradient(45deg, rgb(255, 255, 255) 50%, rgb(247, 247, 247) 50%);
+}
+
+.theme-option.dark {
+	background: linear-gradient(45deg, rgb(14, 22, 33) 50%, rgb(23, 33, 43) 50%);
+}
+
+.theme-option.auto {
+	background: linear-gradient(45deg,
+		rgb(255, 255, 255) 25%,
+		rgb(14, 22, 33) 25%,
+		rgb(14, 22, 33) 50%,
+		rgb(255, 255, 255) 50%,
+		rgb(255, 255, 255) 75%,
+		rgb(14, 22, 33) 75%);
+	background-size: 8px 8px;
+}
+
+.theme-option::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 8px;
+	height: 8px;
+	background: var(--accent-color);
+	border-radius: 50%;
+	opacity: 0;
+	transition: opacity var(--transition-fast);
+}
+
+.theme-option.active::after {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.theme-option {
+		transition: transform 0.2s ease, border-color 0.2s ease;
+	}
+}
+
+@media (forced-colors: active) {
+	.theme-option,
+	.message-bubble,
+	.emoji-picker {
+		forced-color-adjust: none;
+	}
+}

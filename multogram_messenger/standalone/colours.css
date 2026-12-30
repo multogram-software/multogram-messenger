@@ -1,0 +1,58 @@
+/* Multogram's colours over the messenger's own (css/themes.css): the accent
+   runs from rose #E119DC to violet #A855F7, panels are the background with a
+   little of the accent in it. Only the triplets change, everything else is
+   derived from them. */
+
+:root,
+[data-theme="dark"] {
+	--primary-rgb: 18, 11, 32;
+	--secondary-rgb: 37, 12, 49;
+	--surface-rgb: 47, 13, 58;
+	--text-rgb: 244, 241, 255;
+	--border-rgb: 77, 49, 117;
+	--accent-rgb: 225, 25, 220;
+	--accent-hover-rgb: 211, 39, 226;
+	--accent-alt-rgb: 186, 66, 238;
+	--surface-tint: 0.03;
+	--surface-fill: 0.08;
+	--surface-fill-hover: 0.12;
+	--surface-fill-active: 0.15;
+	--surface-border: 0.25;
+	--surface-border-hover: 0.35;
+}
+
+[data-theme="light"] {
+	--primary-rgb: 242, 234, 252;
+	--secondary-rgb: 240, 215, 249;
+	--surface-rgb: 240, 205, 248;
+	--text-rgb: 26, 11, 46;
+	--border-rgb: 208, 188, 236;
+	--accent-rgb: 225, 25, 220;
+	--accent-hover-rgb: 211, 39, 226;
+	--accent-alt-rgb: 186, 66, 238;
+	--surface-tint: 0.06;
+	--surface-fill: 0.12;
+	--surface-fill-hover: 0.18;
+	--surface-fill-active: 0.24;
+	--surface-border: 0.28;
+	--surface-border-hover: 0.42;
+}
+
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme]) {
+		--primary-rgb: 242, 234, 252;
+		--secondary-rgb: 240, 215, 249;
+		--surface-rgb: 240, 205, 248;
+		--text-rgb: 26, 11, 46;
+		--border-rgb: 208, 188, 236;
+		--accent-rgb: 225, 25, 220;
+		--accent-hover-rgb: 211, 39, 226;
+		--accent-alt-rgb: 186, 66, 238;
+		--surface-tint: 0.06;
+		--surface-fill: 0.12;
+		--surface-fill-hover: 0.18;
+		--surface-fill-active: 0.24;
+		--surface-border: 0.28;
+		--surface-border-hover: 0.42;
+	}
+}

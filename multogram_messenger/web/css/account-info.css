@@ -1,0 +1,509 @@
+/* ========================================================================== */
+/* Account Info Modal — read-only summary of one account (AccountInfoModal)   */
+/* ========================================================================== */
+
+.modal-content-account-info {
+	max-width: 460px;
+	width: 92%;
+	max-height: 88vh;
+}
+
+/* The card takes focus on open (keyboard users tab on into its rows);
+   the card itself draws no ring. */
+.modal-content-account-info:focus {
+	outline: none;
+}
+
+/* Floats over the scrolling body, so it carries its own frosted disc. */
+.account-info-close {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	z-index: 2;
+	background: var(--glass-bg);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+}
+
+.account-info-body {
+	padding: 0 18px 20px;
+	scrollbar-gutter: stable both-edges;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Hero                                                                       */
+/* -------------------------------------------------------------------------- */
+
+.account-info-hero {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	margin: 0 -18px;
+	padding: 30px 48px 8px;
+	text-align: center;
+	background: radial-gradient(120% 100% at 50% 0%, rgba(var(--accent-rgb), 0.14), transparent 68%);
+}
+
+.account-info-avatar {
+	position: relative;
+	width: 88px;
+	height: 88px;
+	margin-bottom: 8px;
+	border-radius: 50%;
+	box-shadow: 0 8px 24px rgba(var(--black-rgb), 0.22);
+}
+
+.account-info-avatar .account-info-avatar-img,
+.account-info-avatar .avatar-initial {
+	width: 100%;
+	height: 100%;
+	font-size: 32px;
+}
+
+.account-info-status-dot {
+	position: absolute;
+	right: 3px;
+	bottom: 3px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	border: 3px solid rgb(var(--primary-rgb));
+	background: var(--text-muted-color);
+}
+
+.account-info-status-dot.is-online {
+	background: var(--success-color);
+}
+
+.account-info-status-dot.is-error {
+	background: var(--error-color);
+}
+
+.account-info-name {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	max-width: 100%;
+	font-size: var(--font-size-xl);
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	color: var(--text-color);
+}
+
+.account-info-name-text {
+	overflow-wrap: anywhere;
+}
+
+.account-info-mark {
+	display: inline-flex;
+	width: 20px;
+	height: 20px;
+}
+
+.account-info-mark-icon {
+	width: 100%;
+	height: 100%;
+}
+
+.account-info-mark.is-premium {
+	color: var(--accent-alt-color);
+}
+
+.account-info-mark.is-premium path {
+	fill: currentColor;
+}
+
+.account-info-mark.is-verified {
+	color: var(--accent-color);
+}
+
+.account-info-mark.is-verified path:first-child {
+	fill: currentColor;
+}
+
+.account-info-mark.is-verified path:last-child {
+	stroke: rgb(var(--white-rgb));
+	stroke-width: 2.4;
+}
+
+.account-info-state {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+}
+
+.account-info-state.is-online {
+	color: var(--success-color);
+}
+
+.account-info-state.is-error {
+	color: var(--error-color);
+}
+
+.account-info-notice:not(:empty) {
+	margin-top: 14px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Sections and cards                                                         */
+/* -------------------------------------------------------------------------- */
+
+.account-info-section {
+	margin-top: 20px;
+}
+
+.account-info-section-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 8px;
+}
+
+.account-info-section-title {
+	margin: 0 4px 8px;
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--text-muted-color);
+}
+
+.account-info-section-head .account-info-section-title {
+	margin-bottom: 0;
+}
+
+.account-info-link {
+	padding: 3px 8px;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	font: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+	color: var(--accent-color);
+	cursor: pointer;
+	transition: background-color var(--transition-fast);
+}
+
+.account-info-link:hover {
+	background: rgba(var(--accent-rgb), 0.1);
+}
+
+.account-info-link:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.account-info-card {
+	padding: 4px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	background: var(--surface-gradient), var(--surface-color);
+}
+
+.account-info-row {
+	position: relative;
+	display: grid;
+	grid-template-columns: 20px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 14px;
+	width: 100%;
+	padding: 10px 12px;
+	border: none;
+	border-radius: var(--radius);
+	background: transparent;
+	font: inherit;
+	text-align: left;
+	color: inherit;
+}
+
+/* Hairlines start under the text, past the icon column. */
+.account-info-card .account-info-row + .account-info-row::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 46px;
+	right: 12px;
+	height: 1px;
+	background: var(--hairline-color);
+	pointer-events: none;
+}
+
+button.account-info-row {
+	cursor: pointer;
+	transition: background-color var(--transition-fast);
+}
+
+button.account-info-row:hover {
+	background: var(--surface-gradient-hover);
+}
+
+/* A highlighted row drops the hairlines on both of its edges. */
+.account-info-card button.account-info-row:hover::before,
+.account-info-card button.account-info-row:hover + .account-info-row::before,
+.account-info-card button.account-info-row:focus-visible::before,
+.account-info-card button.account-info-row:focus-visible + .account-info-row::before {
+	opacity: 0;
+}
+
+.account-info-card button.account-info-row:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.account-info-row.is-multiline {
+	align-items: start;
+}
+
+.account-info-row-icon {
+	display: flex;
+	color: var(--text-muted-color);
+}
+
+.account-info-row.is-multiline .account-info-row-icon {
+	padding-top: 1px;
+}
+
+.account-info-row-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.account-info-row-value {
+	font-size: var(--font-size-base);
+	line-height: 1.4;
+	color: var(--text-color);
+	overflow-wrap: anywhere;
+}
+
+.account-info-row.is-multiline .account-info-row-value {
+	white-space: pre-wrap;
+}
+
+.account-info-row-label {
+	font-size: var(--font-size-xs);
+	line-height: 1.3;
+	color: var(--text-muted-color);
+}
+
+.account-info-row-hint {
+	opacity: 0.85;
+}
+
+.account-info-empty {
+	color: var(--text-muted-color);
+}
+
+.account-info-row-action {
+	display: flex;
+	color: var(--text-muted-color);
+	opacity: 0;
+	transition: opacity var(--transition-fast), color var(--transition-fast);
+}
+
+.account-info-row-action svg {
+	width: 16px;
+	height: 16px;
+}
+
+button.account-info-row:hover .account-info-row-action,
+button.account-info-row:focus-visible .account-info-row-action {
+	opacity: 1;
+	color: var(--accent-color);
+}
+
+/* Personal channel: the row leads with the channel's own photo. */
+.account-info-channel {
+	grid-template-columns: 40px minmax(0, 1fr) auto;
+}
+
+.account-info-channel-avatar {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+}
+
+.account-info-channel-avatar .account-info-channel-img,
+.account-info-channel-avatar .avatar-initial {
+	width: 100%;
+	height: 100%;
+	font-size: 16px;
+}
+
+.account-info-channel .account-info-row-value {
+	font-weight: 500;
+}
+
+.account-info-channel .account-info-row-action {
+	opacity: 1;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Privacy grid                                                               */
+/* -------------------------------------------------------------------------- */
+
+.account-info-privacy {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.account-info-privacy-tile {
+	--tile-rgb: var(--text-muted-rgb);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	padding: 10px 12px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius);
+	background: var(--surface-gradient), var(--surface-color);
+	cursor: default;
+}
+
+/* An odd tile out closes the grid at full width. */
+.account-info-privacy-tile:last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
+.account-info-privacy-tile[data-audience="everybody"] {
+	--tile-rgb: var(--success-rgb);
+}
+
+.account-info-privacy-tile[data-audience="contacts"] {
+	--tile-rgb: var(--accent-rgb);
+}
+
+.account-info-privacy-icon {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: rgba(var(--tile-rgb), 0.14);
+	color: rgb(var(--tile-rgb));
+	transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.account-info-privacy-icon svg {
+	width: 15px;
+	height: 15px;
+}
+
+.account-info-privacy-text {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+}
+
+.account-info-privacy-label {
+	overflow: hidden;
+	font-size: var(--font-size-xs);
+	line-height: 1.3;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--text-muted-color);
+}
+
+.account-info-privacy-value {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 18px;
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+	line-height: 1.35;
+	color: var(--text-color);
+}
+
+.account-info-privacy-exceptions {
+	padding: 0 6px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--tile-rgb), 0.12);
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: rgb(var(--tile-rgb));
+}
+
+.account-info-section-error:empty {
+	display: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Loading                                                                    */
+/* -------------------------------------------------------------------------- */
+
+.account-info-skeleton {
+	position: relative;
+	display: inline-block;
+	width: 60%;
+	max-width: 160px;
+	height: 0.9em;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--shimmer-base);
+	vertical-align: middle;
+}
+
+.account-info-privacy .account-info-skeleton {
+	width: 72px;
+}
+
+.account-info-skeleton::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent 0%, var(--shimmer-highlight) 50%, transparent 100%);
+	transform: translateX(-100%);
+	animation: account-info-shimmer 1.6s linear infinite;
+}
+
+@keyframes account-info-shimmer {
+	to {
+		transform: translateX(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.account-info-skeleton::after {
+		animation: none;
+		opacity: 0;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* Narrow screens                                                             */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 420px) {
+	.modal-content-account-info {
+		width: 94%;
+		max-height: 92vh;
+	}
+
+	.account-info-body {
+		padding: 0 12px 16px;
+	}
+
+	.account-info-hero {
+		margin: 0 -12px;
+		padding: 26px 44px 6px;
+	}
+
+	.account-info-privacy {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

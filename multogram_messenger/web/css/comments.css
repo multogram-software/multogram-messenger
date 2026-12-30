@@ -1,0 +1,423 @@
+/* ========================================================================== */
+/* Comments - the comment bar under channel posts and the comments thread    */
+/*                                                                            */
+/* Built entirely on the theme tokens (themes.css), so every theme applies   */
+/* without extra rules.                                                       */
+/* ========================================================================== */
+
+/* ========================================================================== */
+/* Comment bar                                                                */
+/*                                                                            */
+/* A full-width row at the foot of the post bubble: lead (comments glyph or   */
+/* the stacked avatars of recent commenters), label, unread mark, chevron.   */
+/* The hairline above it separates it from the post like a footer.           */
+/* ========================================================================== */
+.message-bubble.has-comment-button {
+	--comment-button-height: 44px;
+	/* Wide enough for "Leave a comment" plus its chrome, so a one-word post
+	   does not squeeze the bar into an ellipsis. */
+	min-width: min(17.5rem, calc(100vw - 96px));
+}
+
+.comment-button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: var(--comment-button-height, 44px);
+	padding: 0 10px 0 12px;
+	border-top: 1px solid var(--hairline-color);
+	color: var(--accent-color);
+	font-size: var(--font-size-base);
+	font-weight: 600;
+	line-height: 1;
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+	outline: none;
+	transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.comment-button:hover {
+	background-color: rgba(var(--accent-rgb), 0.08);
+}
+
+.comment-button:active {
+	background-color: rgba(var(--accent-rgb), 0.14);
+}
+
+.comment-button:focus-visible {
+	box-shadow: inset 0 0 0 2px rgba(var(--accent-rgb), 0.55);
+}
+
+.comment-button-lead {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.comment-button-lead.is-icon svg {
+	display: block;
+	width: 22px;
+	height: 22px;
+}
+
+/* Recent commenters overlap like Telegram's stack; the ring takes the
+   bubble's own colour so each avatar reads as cut out of the one above. */
+.comment-button-avatar {
+	position: relative;
+	width: 24px;
+	height: 24px;
+	margin-left: -8px;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0;
+	box-shadow: 0 0 0 2px var(--secondary-color);
+}
+
+/* The most recent commenter leads and sits on top of the stack. */
+.comment-button-avatar:nth-child(1) {
+	margin-left: 0;
+	z-index: 3;
+}
+
+.comment-button-avatar:nth-child(2) {
+	z-index: 2;
+}
+
+.comment-button-avatar:nth-child(3) {
+	z-index: 1;
+}
+
+.comment-button-label {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	letter-spacing: -0.005em;
+}
+
+.comment-button-unread {
+	display: none;
+	width: 8px;
+	height: 8px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	background: var(--accent-color);
+	box-shadow: var(--glow-sm);
+}
+
+.comment-button.has-unread .comment-button-unread {
+	display: block;
+}
+
+.comment-button-open {
+	display: inline-flex;
+	flex-shrink: 0;
+	opacity: 0.75;
+	transition: transform var(--dur) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+
+.comment-button-open svg {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+
+.comment-button:hover .comment-button-open {
+	opacity: 1;
+	transform: translateX(2px);
+}
+
+/* Own posts sit on the brand gradient: the bar turns white like the rest of
+   the bubble's chrome. */
+.message-bubble.outgoing .comment-button {
+	color: rgb(var(--white-rgb));
+	border-top-color: rgba(var(--white-rgb), 0.18);
+}
+
+.message-bubble.outgoing .comment-button:hover {
+	background-color: rgba(var(--white-rgb), 0.1);
+}
+
+.message-bubble.outgoing .comment-button:active {
+	background-color: rgba(var(--white-rgb), 0.16);
+}
+
+.message-bubble.outgoing .comment-button:focus-visible {
+	box-shadow: inset 0 0 0 2px rgba(var(--white-rgb), 0.6);
+}
+
+.message-bubble.outgoing .comment-button-unread {
+	background: rgb(var(--white-rgb));
+	box-shadow: none;
+}
+
+.message-bubble.outgoing .comment-button-avatar {
+	box-shadow: 0 0 0 2px rgb(var(--accent-rgb));
+}
+
+/* Media-only posts drop the bubble behind the gallery; with a comment bar
+   the bubble comes back so the bar has a surface, and the floating time
+   pill moves up to stay on the picture rather than over the bar. */
+.message-bubble.media-only.has-comment-button {
+	background: var(--surface-gradient), var(--secondary-color) !important;
+}
+
+.message-item.out .message-bubble.media-only.has-comment-button {
+	background: var(--brand-gradient) !important;
+}
+
+.message-bubble.media-only.has-comment-button .message-body {
+	bottom: calc(var(--comment-button-height) + 6px);
+}
+
+/* Stickers and round videos float without a bubble; their bar becomes a
+   glass pill under the content instead of a footer. */
+.message-bubble.sticker-only.has-comment-button .comment-button,
+.message-bubble.round-only.has-comment-button .comment-button {
+	width: fit-content;
+	max-width: 100%;
+	height: 36px;
+	margin-top: 6px;
+	padding: 0 10px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--shadow-small), var(--glass-sheen);
+	color: var(--accent-color);
+}
+
+/* ========================================================================== */
+/* Comments thread                                                            */
+/*                                                                            */
+/* Slides over the chat column. It paints the application backdrop itself    */
+/* (fixed attachment, so it lines up with the shell's) plus the chat         */
+/* column's own light pools, which makes it the same surface as the chat it  */
+/* covers rather than a sheet laid on top of it.                              */
+/* ========================================================================== */
+.comments-thread {
+	position: absolute;
+	inset: 0;
+	z-index: 60;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+	color: var(--text-color);
+	background-color: var(--primary-color);
+	background-image: var(--app-backdrop);
+	background-attachment: fixed;
+	background-repeat: no-repeat;
+	background-size: cover;
+	opacity: 1;
+	transform: none;
+	transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+
+.comments-thread::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background:
+		radial-gradient(120% 62% at 50% 0%,
+			rgba(var(--accent-rgb), var(--surface-fill)) 0%,
+			transparent 60%),
+		radial-gradient(100% 46% at 50% 100%,
+			rgba(var(--accent-alt-rgb), var(--surface-tint)) 0%,
+			transparent 62%);
+}
+
+.comments-thread:focus {
+	outline: none;
+}
+
+.comments-thread.is-mounting,
+.comments-thread.is-closing {
+	opacity: 0;
+	transform: translateX(32px);
+}
+
+.comments-thread.is-closing {
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.comments-thread {
+		transition: none;
+	}
+}
+
+/* Header ------------------------------------------------------------------- */
+.comments-thread-header {
+	flex-shrink: 0;
+}
+
+.comments-thread-back {
+	margin-left: -6px;
+	color: var(--text-muted-color);
+}
+
+.comments-thread-back:hover {
+	color: var(--accent-color);
+}
+
+.comments-thread-avatar .comments-thread-avatar-img {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+.comments-thread-subtitle {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Body --------------------------------------------------------------------- */
+.comments-thread-body {
+	min-height: 0;
+}
+
+.comments-thread-list {
+	padding-bottom: 8px;
+}
+
+.comments-thread-loading {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+/* Thread head: the post, then the chip that opens the discussion. */
+.comments-thread-start .date-separator-text {
+	color: var(--accent-color);
+	background-image: var(--brand-gradient-soft);
+	border-color: var(--surface-border-color);
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+.comments-thread-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	max-width: 320px;
+	margin: 4px auto 24px;
+	padding: 22px 26px;
+	text-align: center;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--shadow-medium), var(--glass-sheen);
+	animation: commentsThreadEmptyEnter var(--dur-slow) var(--ease-out) both;
+}
+
+.comments-thread-empty-icon {
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	margin-bottom: 4px;
+	border-radius: 50%;
+	color: var(--accent-color);
+	background: rgba(var(--accent-rgb), 0.12);
+}
+
+.comments-thread-empty-icon svg {
+	width: 28px;
+	height: 28px;
+}
+
+.comments-thread-empty-title {
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.comments-thread-empty-description {
+	font-size: var(--font-size-sm);
+	line-height: 1.45;
+	color: var(--text-muted-color);
+}
+
+@keyframes commentsThreadEmptyEnter {
+	from {
+		opacity: 0;
+		transform: translateY(6px) scale(0.98);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* A failed comment's status icon is the retry control. */
+.comments-thread-list .delivery-status.failed {
+	cursor: pointer;
+}
+
+/* Footer ------------------------------------------------------------------- */
+.comments-thread-footer {
+	flex-shrink: 0;
+}
+
+/* The access banner spans the column edge to edge like the chat's own. */
+.comments-thread-footer:has(> .comments-thread-access) {
+	padding: 0;
+}
+
+/* The reply preview floats above the pill as a card of the same glass. */
+.comments-thread-reply {
+	margin: 0 0 8px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--shadow-small), var(--glass-sheen);
+}
+
+.comments-thread-reply[hidden] {
+	display: none;
+}
+
+/* The read-only chat preview shows the counters but opens nothing. */
+.popup-chat .comment-button {
+	cursor: default;
+	pointer-events: none;
+}
+
+.popup-chat .comment-button-open {
+	display: none;
+}
+
+/* ========================================================================== */
+/* Narrow screens                                                             */
+/* ========================================================================== */
+@media (max-width: 768px) {
+	.comment-button {
+		height: 42px;
+	}
+
+	.comments-thread-list {
+		padding-inline: 8px;
+	}
+}

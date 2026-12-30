@@ -1,0 +1,70 @@
+/* Messenger - Brand mark
+ *
+ * The messenger mark of the Multogram brand system. The images in
+ * `img/brand/` are the brand export copied as-is — the mark is never
+ * redrawn here. Where it sits inside the interface (the sidebar) it takes
+ * the themed form: the same shape, filled with the interface's own accent
+ * gradient, so it follows the theme and the host's palette instead of
+ * standing out in the fixed brand colour.
+ *
+ * Size decides the form: the full mark from 48px up, the compact one
+ * (the reply bubble and the dart, without the channels) from 24px to 47px.
+ * On a dark surface the mark carries the brand gradient; on a light one it
+ * is solid ink, as the brand rules require.
+ *
+ * Markup — the element's box sets the size, the image is fitted inside it:
+ *   <span class="brand-mark" role="img" aria-label="Messenger"></span>
+ *   <span class="brand-mark brand-mark--compact" role="img" aria-label="Messenger"></span>
+ *   <span class="brand-mark brand-mark--compact brand-mark--themed" role="img" aria-label="Messenger"></span>
+ */
+
+.brand-mark {
+	display: block;
+	flex-shrink: 0;
+	background-image: url('../img/brand/multogram-messenger-mark-brand.svg');
+	background-position: center;
+	background-size: contain;
+	background-repeat: no-repeat;
+}
+
+.brand-mark--compact {
+	background-image: url('../img/brand/multogram-messenger-mark-brand-compact.svg');
+}
+
+/* Light surfaces: solid ink. The compact rule comes second so it keeps
+   winning over the full one on an element that carries both classes. */
+[data-theme="light"] .brand-mark {
+	background-image: url('../img/brand/multogram-messenger-mark-ink.svg');
+}
+
+[data-theme="light"] .brand-mark--compact {
+	background-image: url('../img/brand/multogram-messenger-mark-ink-compact.svg');
+}
+
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme]) .brand-mark {
+		background-image: url('../img/brand/multogram-messenger-mark-ink.svg');
+	}
+
+	:root:not([data-theme]) .brand-mark--compact {
+		background-image: url('../img/brand/multogram-messenger-mark-ink-compact.svg');
+	}
+}
+
+/* Themed form: the mark's shape as a mask over the accent gradient
+   (`--brand-gradient`, which the host's palette overrides), in every theme.
+   The selectors outweigh the light-surface ink rules above. */
+.brand-mark.brand-mark--themed,
+[data-theme] .brand-mark.brand-mark--themed,
+:root:not([data-theme]) .brand-mark.brand-mark--themed {
+	background-image: var(--brand-gradient);
+	-webkit-mask: url('../img/brand/multogram-messenger-mark-brand.svg') center / contain no-repeat;
+	mask: url('../img/brand/multogram-messenger-mark-brand.svg') center / contain no-repeat;
+}
+
+.brand-mark.brand-mark--themed.brand-mark--compact,
+[data-theme] .brand-mark.brand-mark--themed.brand-mark--compact,
+:root:not([data-theme]) .brand-mark.brand-mark--themed.brand-mark--compact {
+	-webkit-mask-image: url('../img/brand/multogram-messenger-mark-brand-compact.svg');
+	mask-image: url('../img/brand/multogram-messenger-mark-brand-compact.svg');
+}

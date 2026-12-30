@@ -1,0 +1,2216 @@
+/* Messenger - Chat Interface & Messages */
+
+/* ========================================================================== */
+/* Chat Interface - Main chat area */
+/* ========================================================================== */
+.chat-interface {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+}
+
+/* Frosted bar over the chat column, same material as the side panes so the
+   whole shell reads as one continuous surface. It sits above the message
+   list in the stacking order, so content passing under it is blurred rather
+   than clipped — which is what makes the header feel like a fixed pane the
+   conversation moves beneath. */
+.chat-header {
+	padding: 10px 16px;
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border-bottom: 1px solid var(--hairline-color);
+	box-shadow: var(--glass-sheen);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	position: relative;
+	z-index: 10;
+}
+
+.chat-avatar {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	font-size: 16px;
+	overflow: hidden;
+	flex-shrink: 0;
+}
+
+.chat-info {
+	flex: 1;
+	min-width: 0;
+}
+
+.chat-title {
+	font-weight: 600;
+	font-size: var(--font-size-lg);
+	letter-spacing: -0.01em;
+	color: var(--text-color);
+	margin-bottom: 1px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chat-status {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+}
+
+.chat-actions {
+	display: flex;
+	gap: 8px;
+}
+
+/* ========================================================================== */
+/* Messages Container - Chat messages list */
+/* ========================================================================== */
+.messages-container {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	position: relative;
+}
+
+.messages-list {
+	flex: 1;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding-inline: 16px;
+	display: flex;
+	flex-direction: column;
+	scroll-behavior: auto;
+	-webkit-overflow-scrolling: touch;
+	will-change: scroll-position;
+	contain: layout style paint;
+}
+
+.message-group {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.message-item {
+	display: flex;
+	align-items: flex-end;
+	gap: 8px;
+	padding: 4px 0;
+	position: relative;
+	flex-shrink: 0;
+	width: fit-content;
+	transition: opacity var(--transition-normal);
+	will-change: opacity, transform;
+	backface-visibility: hidden;
+	transform: translateZ(0);
+}
+
+.message-item.out {
+	flex-direction: row-reverse;
+}
+
+/* Stacking lift for the message-item that owns the open reaction
+   strip — paired with the same class on the parent `.bubbles-group`
+   below. Both layers are required because each one only orders
+   stacking siblings at its OWN level:
+     - This rule orders the anchor message-item ABOVE its siblings
+       within the SAME bubbles-group (multi-message author cluster
+       where a `is-expand-down` strip on the first bubble extends
+       down into the next sibling bubble of the group).
+     - The `.bubbles-group.is-reaction-anchor` rule (below) orders
+       the whole group ABOVE neighbouring groups in `messages-list`.
+   The strip's own intrinsic `z-index: 30` (in `emoji.css`) is
+   scoped to the message-item's stacking context (each `.message-item`
+   declares `transform: translateZ(0)` so it owns a context), so it
+   doesn't reach across these outer boundaries on its own. */
+.message-item.is-reaction-anchor {
+	z-index: 5;
+}
+
+.message-item.error {
+	opacity: 0.6;
+	background: rgba(var(--error-rgb), 0.1);
+	border-radius: var(--border-radius);
+}
+
+.message-item.pending {
+	opacity: 0.7;
+}
+
+.message-item.new-message {
+	animation: messageAppear 0.3s ease-out;
+}
+
+.message-avatar {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	overflow: hidden;
+	flex-shrink: 0;
+	margin-top: 4px;
+}
+
+.message-item.grouped .message-avatar {
+	visibility: hidden;
+}
+
+.message-content {
+	position: relative;
+}
+
+.message-bubble {
+	max-width: 30rem;
+	border-radius: var(--border-radius);
+	/* Incoming bubble: the neutral surface plus a whisper of the brand wash
+	   and a hairline edge. The border is what separates a bubble from the
+	   open chat column behind it now that the column paints no fill of its
+	   own — without it, low-contrast bubbles dissolve into the backdrop. */
+	background: var(--surface-gradient), var(--secondary-color);
+	border: 1px solid var(--hairline-color);
+	position: relative;
+	word-wrap: break-word;
+	border-start-start-radius: var(--border-start-start-radius);
+	border-start-end-radius: var(--border-start-end-radius);
+	border-end-start-radius: var(--border-end-start-radius);
+	border-end-end-radius: var(--border-end-end-radius);
+	overflow: hidden;
+	transition: box-shadow var(--dur) var(--ease-out);
+}
+
+/* Single-media bubbles (`has-sized-media` is mirrored from the
+   inner `.image-gallery.layout-1.sized`) bind the bubble width to
+   the gallery's pre-computed display width. Without this the bubble
+   wraps to `fit-content` of the widest *other* child — typically
+   the caption — and a portrait gallery (e.g. 270×480) leaves an
+   ugly empty strip beside it. Locking bubble width to gallery width
+   makes the caption wrap to the same line length as the gallery,
+   matching the official Telegram client. The base `max-width: 30rem`
+   from `.message-bubble` still caps wide-landscape bubbles. */
+.message-bubble.has-sized-media {
+	width: calc(var(--gallery-w) * 1px);
+}
+
+/* Outgoing bubble: the app's brand gradient, one shared definition with the
+   send disc, the primary buttons and the active conversation row — so "mine"
+   is the same colour event everywhere in the product. The border goes to a
+   white sheen instead of the accent hairline, which reads as the light
+   catching the top edge of a lit surface. */
+.message-item.out .message-bubble {
+	background: var(--brand-gradient);
+	border-color: rgba(var(--white-rgb), 0.14);
+	color: rgb(var(--white-rgb));
+	box-shadow: var(--glow-sm);
+}
+
+.message-header {
+	margin: 4px 8px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--text-color);
+}
+
+.sender-name {
+	font-weight: 600;
+	font-size: var(--font-size-sm);
+}
+
+.message-header[data-color="0"] { color: var(--avatar-red-color); }
+.message-header[data-color="1"] { color: var(--avatar-orange-color); }
+.message-header[data-color="2"] { color: var(--avatar-violet-color); }
+.message-header[data-color="3"] { color: var(--avatar-green-color); }
+.message-header[data-color="4"] { color: var(--avatar-cyan-color); }
+.message-header[data-color="5"] { color: var(--avatar-blue-color); }
+.message-header[data-color="6"] { color: var(--avatar-pink-color); }
+
+/* Forwarded indicator — sits above the message body on every
+   forwarded bubble (1-on-1, group, channel, and on the current
+   account's own outgoing forwards). Three slots inline:
+   `label → avatar → name`. The avatar carries the per-peer accent
+   (photo or initials with the standard palette); the name itself
+   renders in regular body colour for legibility. */
+.message-forwarded {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin: 4px 8px;
+	overflow: hidden;
+	font-size: var(--font-size-sm);
+	line-height: 1.2;
+	color: var(--text-color);
+	min-width: 0;
+}
+
+.message-forwarded-label {
+	opacity: 0.7;
+	flex-shrink: 0;
+}
+
+/* Clickable wrapper around avatar + name. Rendered as a `<button>`
+   when the peer id is known and as a `<span>` otherwise (anonymous
+   forwards have no navigation target). Strips the UA button chrome
+   so it visually blends with the surrounding text. */
+.message-forwarded-peer {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex: 0 1 auto;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: inherit;
+	cursor: default;
+	border-radius: var(--radius-sm);
+}
+
+button.message-forwarded-peer {
+	cursor: pointer;
+}
+
+button.message-forwarded-peer:focus-visible {
+	outline: 2px solid var(--accent-color);
+	outline-offset: 2px;
+}
+
+.message-forwarded-avatar {
+	display: inline-flex;
+	flex-shrink: 0;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	overflow: hidden;
+}
+
+.message-forwarded-avatar .avatar-initial {
+	font-size: 9px;
+}
+
+.message-forwarded-name {
+	font-weight: 600;
+	color: var(--text-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.message-forwarded-author {
+	font-weight: 500;
+	opacity: 0.85;
+	flex-shrink: 0;
+}
+
+.message-body {
+	position: relative;
+	margin: 4px 8px 5px;
+	/* Width + height of the slot reserved for the absolutely-pinned
+	   `.message-meta` (time + delivery status). Incoming bubbles
+	   render only the time; outgoing add a delivery-status icon and
+	   need a wider slot — overridden below. The height matches the
+	   meta box so the inline placeholder fully covers the meta and
+	   text can never wrap underneath it. */
+	--meta-reserve-w: 48px;
+	--meta-reserve-h: 18px;
+}
+
+.message-bubble.outgoing .message-body {
+	--meta-reserve-w: 68px;
+}
+
+/* Telegram-style inline placeholder. ALWAYS appended to
+   `.message-text` (regardless of whether reactions follow) so the
+   last text line never runs underneath the meta even when the text
+   element itself is `:last-child` of the body. The element is
+   invisible but participates in the line box. */
+.message-text::after {
+	content: '';
+	display: inline-block;
+	/* `--meta-extra-w` is set on the body of a post that shows its views
+	   counter in the meta (see MessageRenderer.viewsReserveWidth). */
+	width: calc(var(--meta-reserve-w, 48px) + var(--meta-extra-w, 0px));
+	height: var(--meta-reserve-h, 18px);
+	vertical-align: bottom;
+}
+
+/* Round videos centre under any caption — the bubble normally
+   stretches to the gallery width but a round message lives on its
+   own and looks lopsided pinned to the left. */
+.message-bubble video-round {
+	margin-left: 0;
+	margin-right: 0;
+}
+
+/* Video note (round) messages — applied whenever the bubble contains a
+   `<video-round>` and no caption, regardless of whether reactions are
+   present. The bubble loses its backdrop entirely so the round floats
+   like in the official Telegram client, and the timestamp becomes a
+   glassy chip absolutely positioned over the round's bottom-right
+   corner. Reactions, when present, flow directly below the round.
+
+   Scope: every rule is qualified with `.round-only`, so other message
+   types (text, gallery, voice, audio, etc.) keep their existing look. */
+.message-bubble.round-only {
+	background: transparent !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	border: none !important;
+	border-radius: 0 !important;
+	overflow: visible !important;
+}
+
+.message-bubble.round-only .message-body {
+	padding: 0 !important;
+	/* Column flow so reactions sit beneath the round; the body becomes
+	   the positioning context for the absolute time chip. Width is
+	   pinned to the round's footprint so the chip's `right` offset and
+	   the reactions strip line up with the round itself. */
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 6px;
+	position: relative;
+	width: 220px;
+	max-width: 100%;
+}
+
+.message-bubble.round-only.outgoing .message-body {
+	margin-left: auto;
+}
+
+/* Reactions strip sits directly under the round, anchored to its
+   left edge. Constrained to the round's footprint so the strip wraps
+   gracefully when many chips are present. */
+.message-bubble.round-only .message-reactions {
+	margin: 4px 0 0;
+	max-width: 220px;
+}
+
+/* Time chip — anchored to the round's bottom-right corner regardless
+   of how many reactions sit below it. The `<video-round>` is always
+   the first child of `.message-body` and is exactly 220×220, so the
+   chip's `top` offset is computed from that footprint. */
+.message-bubble.round-only .message-meta {
+	position: absolute;
+	top: calc(220px - 20px);
+	right: -10px;
+	bottom: auto;
+	left: auto;
+	margin: 0;
+	padding: 3px 9px;
+	border-radius: var(--radius-pill);
+	background: var(--secondary-color);
+	color: rgb(var(--white-rgb));
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	font-size: 11px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.02em;
+	/* box-shadow: 0 2px 8px rgba(var(--black-rgb), 0.28); */
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	z-index: 5;
+}
+
+.message-bubble.round-only .message-meta .message-time {
+	color: inherit;
+	font-size: inherit;
+	font-weight: inherit;
+}
+
+.message-bubble.round-only .message-meta::before {
+	content: none !important;
+}
+
+/* The base body reserves 48px on the right of the second-last block
+   so a non-text element doesn't crash into the inline meta. With the
+   meta now absolute on the round, the reserved gap leaves a dead
+   strip — strip it for every child of a round-only body. */
+.message-bubble.round-only .message-body > .message-reactions {
+	padding-right: 0 !important;
+}
+
+.message-text {
+	line-height: 1.4;
+}
+
+.message-text strong {
+	font-weight: 600;
+}
+
+.message-text em {
+	font-style: italic;
+}
+
+.message-text del {
+	text-decoration: line-through;
+	opacity: 0.7;
+}
+
+.message-text code.inline-code,
+.message-text code {
+	background: rgba(var(--white-rgb), 0.1);
+	padding: 2px 4px;
+	border-radius: 3px;
+	font-family: 'Courier New', monospace;
+	font-size: 0.9em;
+}
+
+.message-text pre {
+	background: rgba(var(--black-rgb), 0.25);
+	padding: 8px 10px;
+	border-radius: var(--radius-sm);
+	margin: 4px 0;
+	overflow-x: auto;
+	font-family: 'Courier New', monospace;
+	font-size: 0.9em;
+	line-height: 1.4;
+}
+
+.message-text pre code {
+	background: transparent;
+	padding: 0;
+	border-radius: 0;
+}
+
+.message-text blockquote {
+	margin: 4px 0;
+	padding: 4px 10px;
+	border-left: 3px solid var(--accent-color);
+	background: rgba(var(--white-rgb), 0.05);
+	border-radius: 0 6px 6px 0;
+	color: inherit;
+	opacity: 0.95;
+}
+
+.message-text a,
+.message-link {
+	color: var(--accent-color);
+	text-decoration: none;
+	word-break: break-word;
+}
+
+.message-text a:hover,
+.message-link:hover {
+	text-decoration: underline;
+}
+
+.message-bubble.outgoing .message-text a {
+	color: rgb(var(--white-rgb));
+	text-decoration: underline;
+	text-decoration-color: rgba(var(--white-rgb), 0.6);
+	text-underline-offset: 2px;
+}
+
+/* Telegram spoiler — drifting particles over the hidden text until it is
+   clicked (the dots tile is `--spoiler-dots`, composer.css). */
+.message-spoiler {
+	color: transparent;
+	background-image: var(--spoiler-dots);
+	background-size: 96px;
+	background-color: rgba(var(--text-muted-rgb), 0.16);
+	border-radius: 4px;
+	padding: 0 2px;
+	cursor: pointer;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+	animation: spoiler-drift 9s linear infinite;
+	transition: background-color 0.2s ease, color 0.25s ease;
+	user-select: none;
+}
+
+[data-theme="light"] .message-spoiler:not(.revealed) {
+	filter: invert(0.75);
+}
+
+.message-spoiler:not(.revealed):hover {
+	background-color: rgba(var(--text-muted-rgb), 0.24);
+}
+
+.message-spoiler.revealed {
+	background: none;
+	color: inherit;
+	animation: none;
+	cursor: text;
+	user-select: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.message-spoiler {
+		animation: none;
+	}
+}
+
+/* Time + delivery status row. Pinned to the bottom-right corner of
+   `.message-body` via absolute positioning. */
+.message-meta {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	white-space: nowrap;
+	line-height: 1;
+}
+
+/* On the brand-gradient bubble the muted grey all but disappears — it is a
+   mid-tone sitting on a mid-tone. White held back by opacity keeps the
+   timestamp secondary without letting it drop below legible, and works
+   against both ends of the ramp. */
+.message-item.out .message-meta,
+.message-bubble.outgoing .message-meta {
+	color: rgba(var(--white-rgb), 0.8);
+}
+
+.message-time {
+	color: inherit;
+	white-space: nowrap;
+}
+
+/* Views of a channel post — "👁 12.3K" ahead of the time, in the meta's
+   own colour so it reads as part of the same quiet line. */
+.message-views {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	margin-right: 2px;
+	color: inherit;
+	font-variant-numeric: tabular-nums;
+	cursor: default;
+}
+
+.message-views-icon {
+	display: block;
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+}
+
+.message-views-count {
+	color: inherit;
+}
+
+.message-status {
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.delivery-status {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	margin-left: 2px;
+	color: var(--text-muted-color);
+	line-height: 1;
+}
+
+.delivery-status .delivery-status-icon {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+
+.delivery-status.read .delivery-status-icon {
+	width: 18px;
+}
+
+.delivery-status.pending {
+	color: var(--text-muted-color);
+	opacity: 0.75;
+}
+
+.delivery-status.pending .delivery-status-icon {
+	animation: deliveryStatusSpin 1.2s linear infinite;
+}
+
+.delivery-status.delivered {
+	color: var(--text-muted-color);
+}
+
+.delivery-status.read {
+	color: var(--accent-color);
+}
+
+.delivery-status.failed {
+	color: var(--error-soft-color);
+}
+
+/* Outgoing bubble background already trends blue/green — keep the
+   ticks tinted toward white/accent for legibility on the bubble. */
+.message-bubble.outgoing .delivery-status {
+	color: rgba(var(--white-rgb), 0.75);
+}
+
+.message-bubble.outgoing .delivery-status.read {
+	color: rgb(var(--white-rgb));
+}
+
+.message-bubble.outgoing .delivery-status.failed {
+	color: rgba(var(--error-soft-rgb), 0.85);
+}
+
+@keyframes deliveryStatusSpin {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(360deg); }
+}
+
+/* ==========================================================================
+   Media-only message bubbles
+   ========================================================================== */
+.message-bubble.media-only {
+	background: transparent !important;
+	box-shadow: none;
+}
+
+.message-bubble.media-only .message-body {
+	position: absolute;
+	bottom: 6px;
+	right: 6px;
+	left: auto;
+	top: auto;
+	width: auto;
+	margin: 0;
+	padding: 0;
+	z-index: 6;
+	pointer-events: none;
+}
+
+.message-bubble.media-only .message-meta {
+	position: static;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 8px;
+	border-radius: var(--radius);
+	background: rgba(var(--black-rgb), 0.42);
+	color: rgba(var(--white-rgb), 0.96);
+	font-size: 0.8125rem;
+	line-height: 1;
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	pointer-events: auto;
+}
+
+.message-bubble.media-only .message-meta .message-time {
+	color: rgba(var(--white-rgb), 0.96);
+}
+
+.message-bubble.media-only .delivery-status,
+.message-bubble.media-only.outgoing .delivery-status {
+	color: rgba(var(--white-rgb), 0.95);
+}
+
+.message-bubble.media-only.outgoing .delivery-status.read {
+	color: rgb(var(--white-rgb));
+}
+
+.message-bubble.media-only.outgoing .delivery-status.failed {
+	color: rgba(var(--error-soft-rgb), 0.85);
+}
+
+@keyframes messageAppear {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ========================================================================== */
+/* Reply Container - Chat reply */
+/* ========================================================================== */
+.message-reply {
+	background: rgba(var(--accent-rgb), 0.1);
+	border-radius: var(--radius-sm);
+	padding: 8px 12px;
+	margin: 4px 8px 5px;
+	cursor: pointer;
+	transition: background 0.2s, opacity 0.2s;
+	display: flex;
+	gap: 8px;
+	position: relative;
+	overflow: hidden;
+	min-height: 40px;
+	align-items: center;
+	opacity: 0.9;
+}
+
+.message-reply[data-color="0"] { background-color: rgba(var(--avatar-red-rgb),    0.10); }
+.message-reply[data-color="1"] { background-color: rgba(var(--avatar-orange-rgb), 0.10); }
+.message-reply[data-color="2"] { background-color: rgba(var(--avatar-violet-rgb), 0.10); }
+.message-reply[data-color="3"] { background-color: rgba(var(--avatar-green-rgb),  0.10); }
+.message-reply[data-color="4"] { background-color: rgba(var(--avatar-cyan-rgb),   0.10); }
+.message-reply[data-color="5"] { background-color: rgba(var(--avatar-blue-rgb),   0.10); }
+.message-reply[data-color="6"] { background-color: rgba(var(--avatar-pink-rgb),   0.10); }
+
+.message-reply::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	background: var(--brand-gradient);
+	border-top-left-radius: var(--radius-sm);
+	border-bottom-left-radius: var(--radius-sm);
+}
+
+/* A reply to a peer with an assigned colour keeps that colour on the quote
+   bar — here the hue is an identifier, not decoration, so the brand ramp has
+   to step aside. Clearing the image is what lets the per-peer
+   `background-color` rules below show through. */
+.message-reply[data-color]::before {
+	background-image: none;
+}
+
+.message-reply[data-color="0"]::before { background-color: var(--avatar-red-color); }
+.message-reply[data-color="1"]::before { background-color: var(--avatar-orange-color); }
+.message-reply[data-color="2"]::before { background-color: var(--avatar-violet-color); }
+.message-reply[data-color="3"]::before { background-color: var(--avatar-green-color); }
+.message-reply[data-color="4"]::before { background-color: var(--avatar-cyan-color); }
+.message-reply[data-color="5"]::before { background-color: var(--avatar-blue-color); }
+.message-reply[data-color="6"]::before { background-color: var(--avatar-pink-color); }
+
+.message-reply:hover {
+	background: rgba(var(--accent-rgb), 0.15);
+	opacity: 1;
+}
+
+.message-reply[data-color="0"]:hover { background-color: rgba(var(--avatar-red-rgb),    0.17); }
+.message-reply[data-color="1"]:hover { background-color: rgba(var(--avatar-orange-rgb), 0.17); }
+.message-reply[data-color="2"]:hover { background-color: rgba(var(--avatar-violet-rgb), 0.17); }
+.message-reply[data-color="3"]:hover { background-color: rgba(var(--avatar-green-rgb),  0.17); }
+.message-reply[data-color="4"]:hover { background-color: rgba(var(--avatar-cyan-rgb),   0.17); }
+.message-reply[data-color="5"]:hover { background-color: rgba(var(--avatar-blue-rgb),   0.17); }
+.message-reply[data-color="6"]:hover { background-color: rgba(var(--avatar-pink-rgb),   0.17); }
+
+.reply-content {
+	flex: 1;
+	min-width: 0;
+}
+
+.reply-header {
+	font-size: 13px;
+	font-weight: 500;
+	margin-bottom: 2px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reply-header[data-color="0"] { color: var(--avatar-red-color); }
+.reply-header[data-color="1"] { color: var(--avatar-orange-color); }
+.reply-header[data-color="2"] { color: var(--avatar-violet-color); }
+.reply-header[data-color="3"] { color: var(--avatar-green-color); }
+.reply-header[data-color="4"] { color: var(--avatar-cyan-color); }
+.reply-header[data-color="5"] { color: var(--avatar-blue-color); }
+.reply-header[data-color="6"] { color: var(--avatar-pink-color); }
+
+.reply-text {
+	font-size: 13px;
+	opacity: 0.8;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.reply-not-available {
+	font-style: italic;
+	opacity: 0.6;
+}
+
+/* ========================================================================== */
+/* Date Separators - Dividers between message dates */
+/* ========================================================================== */
+/* A centred glass chip rather than a rule with a label knocked out of it. The
+   knockout only ever worked because the chat column was a flat opaque fill;
+   over the open, lit column it would paint a visible patch. The chip also
+   just reads better — it is the same floating material as the rest of the
+   chrome, and it needs no line to sit on. */
+.date-separator {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 18px 16px 14px;
+	position: relative;
+	flex-shrink: 0;
+}
+
+.date-separator-line {
+	display: none;
+}
+
+.date-separator-text {
+	padding: 5px 14px;
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--hairline-color);
+	border-radius: var(--radius-pill);
+	box-shadow: var(--shadow-small);
+	white-space: nowrap;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+/* ========================================================================== */
+/* Typing Indicator - Shows when someone is typing */
+/* ========================================================================== */
+.typing-indicator {
+	padding: 12px 16px;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+}
+
+.typing-avatar {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	background: var(--secondary-color);
+	flex-shrink: 0;
+}
+
+.typing-dots {
+	display: inline-flex;
+	gap: 2px;
+	margin-right: 4px;
+}
+
+.typing-dots span {
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: var(--text-muted-color);
+	animation: typing 1.4s infinite;
+}
+
+.typing-dots span:nth-child(2) {
+	animation-delay: 0.2s;
+}
+
+.typing-dots span:nth-child(3) {
+	animation-delay: 0.4s;
+}
+
+@keyframes typing {
+
+	0%,
+	60%,
+	100% {
+		transform: translateY(0);
+	}
+
+	30% {
+		transform: translateY(-10px);
+	}
+}
+
+/* ========================================================================== */
+/* Message Input — composer area
+ *
+ * The composer is rendered as a soft pill that floats above the chat
+ * background: a single rounded surface bundling the attach button, the
+ * caret-only input field, the emoji trigger and the send affordance.
+ * The container itself sits flush to the bottom of the chat (no border,
+ * a transparent backdrop) so the pill is the only chrome the eye picks
+ * up. Focusing inside the pill draws a subtle accent ring; the send
+ * button shifts from a ghost icon to a saturated accent disc once the
+ * input carries text (driven by the `:disabled` modifier already wired
+ * in `chat.js#updateSendButton`).
+ * ========================================================================== */
+.message-input-container {
+	padding: 10px 16px 14px;
+	background: transparent;
+	border-top: none;
+}
+
+.input-toolbar {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+/* The pill is frosted, like every other floating surface — the conversation
+   reads faintly through it instead of stopping at an opaque bar, which is
+   what keeps a composer this tall from feeling like a second panel bolted to
+   the bottom of the chat. Focus lights the whole pill: accent border, a
+   stronger wash, and the brand halo. */
+.input-area {
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-xl);
+	padding: 6px 6px 6px 10px;
+	box-shadow: var(--shadow-medium), var(--glass-sheen);
+	transition: var(--transition-web);
+}
+
+.input-area:hover {
+	border-color: var(--surface-border-color-hover);
+}
+
+.input-area:focus-within {
+	border-color: var(--accent-color);
+	background-image: var(--surface-gradient-hover);
+	box-shadow: var(--focus-ring), var(--shadow-medium), var(--glass-sheen);
+}
+
+/* Toolbar buttons sit flush against the pill's interior. The attach
+   button hugs the left edge, the emoji button the right, the send
+   button caps it. Sizes match `.send-btn` so the line-height across
+   the row stays calm. */
+.input-area .btn-icon {
+	width: 34px;
+	height: 34px;
+	flex-shrink: 0;
+	align-self: flex-end;
+	margin-bottom: 1px;
+	border-radius: 50%;
+	color: var(--text-muted-color);
+}
+
+.input-area .btn-icon:hover {
+	background: rgba(var(--accent-rgb), 0.12);
+	color: var(--accent-color);
+}
+
+.input-area .btn-icon svg {
+	width: 22px;
+	height: 22px;
+}
+
+.message-input {
+	flex: 1;
+	min-height: 22px;
+	max-height: 160px;
+	overflow-y: auto;
+	background: transparent;
+	border: none;
+	outline: none;
+	color: var(--text-color);
+	font-size: var(--font-size-base);
+	font-family: inherit;
+	line-height: 1.45;
+	resize: none;
+	align-self: center;
+	word-wrap: break-word;
+	padding: 7px 4px;
+	/* Hide the scrollbar in every engine while keeping wheel /
+	   touch / keyboard scrolling functional — overflow-y stays
+	   `auto` so the textarea can still scroll past max-height. */
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+}
+
+.message-input::-webkit-scrollbar {
+	width: 0;
+	height: 0;
+	display: none;
+}
+
+.message-input::placeholder {
+	color: var(--text-muted-color);
+	opacity: 1;
+}
+
+/* The send affordance is the pill's only saturated element, so it carries the
+   brand gradient and its own coloured light. Empty input drops it back to a
+   ghost icon (below) — the disc appearing as you type is the composer's one
+   piece of feedback, and it should feel like something switching on. */
+.input-area .send-btn {
+	width: 34px;
+	height: 34px;
+	flex-shrink: 0;
+	align-self: flex-end;
+	background: var(--brand-gradient);
+	box-shadow: var(--glow-sm);
+	transition: transform var(--dur) var(--ease-spring), box-shadow var(--dur) var(--ease-out),
+		background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.input-area .send-btn:disabled,
+.input-area .send-btn.disabled {
+	background: transparent;
+	color: var(--text-muted-color);
+	box-shadow: none;
+	transform: none;
+	cursor: default;
+	opacity: 1;
+}
+
+.input-area .send-btn:disabled:hover,
+.input-area .send-btn.disabled:hover {
+	background: rgba(var(--accent-rgb), 0.12);
+	color: var(--accent-color);
+	transform: none;
+}
+
+.input-area .send-btn svg {
+	width: 18px;
+	height: 18px;
+}
+
+[data-theme="light"] .input-area .btn-icon:hover {
+	background: rgba(var(--accent-rgb), 0.10);
+}
+
+/* ========================================================================== */
+/* Bubbles Group - Telegram-style message grouping */
+/* ========================================================================== */
+.bubbles-group {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+}
+
+.bubbles-group.has-avatar {
+	padding-left: 48px;
+}
+
+/* Stacking lift for the bubbles-group that holds the message-item
+   currently owning the open reaction strip. Applied by JS
+   (`ChatManager.applyReactionAnchor`) alongside the same class on
+   the inner `.message-item`. The PARENT-LEVEL lift is what stops
+   a *later* bubbles-group from occluding the strip, because
+   sibling bubbles-groups stack inside `messages-list` by document
+   order — the `.message-item` lift on its own only orders things
+   inside one bubbles-group. We use a direct class (not the `:has()`
+   selector) so the fix works on Chromium builds older than 105,
+   and we keep the z-index value modest (`20`) because the only
+   competing stack inside `messages-list` is the avatar container
+   at `z-index: 1`; anything > 1 is sufficient. Higher values would
+   risk colliding with global overlays (`50`+) declared elsewhere. */
+.bubbles-group.is-reaction-anchor {
+	z-index: 20;
+}
+
+.bubbles-group-avatar-container {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: 40px;
+	height: 40px;
+	z-index: 1;
+}
+
+.bubbles-group-avatar {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	overflow: hidden;
+	position: relative;
+	cursor: pointer;
+	transition: transform var(--transition-fast), box-shadow 0.2s ease;
+}
+
+.bubbles-group-avatar:hover {
+	transform: scale(1.05);
+	box-shadow: 0 2px 8px rgba(var(--black-rgb), 0.15);
+}
+
+.bubbles-group-avatar-img {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	object-fit: cover;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-weight: 500;
+	color: rgb(var(--white-rgb));
+	font-size: 16px;
+}
+
+/* ========================================================================== */
+/* Message Items - Messages within a group */
+/* ========================================================================== */
+.message-item.has-group-avatar {
+	margin-left: 0;
+}
+
+.message-item .message-avatar {
+	display: none;
+}
+
+.bubbles-group .message-item {
+	margin-bottom: 2px;
+}
+
+.bubbles-group .message-item:last-child {
+	margin-bottom: 0;
+}
+
+/* ========================================================================== */
+/* Message Bubbles - Group radius adjustments */
+/* ========================================================================== */
+.message-item.message-first-in-group .message-bubble {
+	border-top-left-radius: var(--border-start-start-radius);
+	border-top-right-radius: var(--border-start-end-radius);
+}
+
+.message-item.message-last-in-group .message-bubble {
+	border-bottom-left-radius: var(--border-end-start-radius);
+	border-bottom-right-radius: var(--border-end-end-radius);
+}
+
+.message-item:not(.message-first-in-group):not(.message-last-in-group) .message-bubble {
+	border-bottom-left-radius: var(--border-radius-small);
+	border-top-left-radius: var(--border-radius-small);
+}
+
+/* ========================================================================== */
+/* Incoming / Outgoing Messages */
+/* ========================================================================== */
+.bubbles-group .message-item .message-bubble.incoming {
+	background: var(--secondary-color);
+	margin-left: 0;
+}
+
+.bubbles-group .message-item .message-bubble.outgoing {
+	background: var(--brand-gradient);
+	margin-right: 0;
+}
+
+.bubbles-group .message-item.message-first-in-group .message-bubble.outgoing {
+	border-top-right-radius: var(--border-start-end-radius);
+}
+
+.bubbles-group .message-item.message-last-in-group .message-bubble.outgoing {
+	border-bottom-right-radius: var(--border-end-end-radius);
+}
+
+.bubbles-group .message-item:not(.message-first-in-group):not(.message-last-in-group) .message-bubble.outgoing {
+	border-top-right-radius: var(--border-radius-small);
+	border-bottom-right-radius: var(--border-radius-small);
+}
+
+/* ========================================================================== */
+/* Personal Chat */
+/* ========================================================================== */
+.bubbles-group:not(.has-avatar) {
+	padding-left: 0;
+}
+
+/* ========================================================================== */
+/* Message Headers */
+/* ========================================================================== */
+/* In groups / supergroups the author header is only meaningful on
+   the first bubble of a same-author run — hide it on the subsequent
+   bubbles inside the chunk. Broadcast channels (`.broadcast-channel`)
+   opt out: every post is from the channel itself so the channel name
+   stays on every bubble, matching Telegram's channel layout. */
+.bubbles-group:not(.broadcast-channel) .message-item:not(.message-first-in-group) .message-header {
+	display: none;
+}
+
+/* ========================================================================== */
+/* Responsive Design - Bubbles group adjustments */
+/* ========================================================================== */
+@media (max-width: 768px) {
+	.bubbles-group.has-avatar {
+		padding-left: 40px;
+	}
+
+	.bubbles-group-avatar-container {
+		width: 32px;
+		height: 32px;
+	}
+
+	.bubbles-group-avatar {
+		width: 32px;
+		height: 32px;
+	}
+
+	.bubbles-group-avatar-img {
+		font-size: 14px;
+	}
+}
+
+@media (max-width: 480px) {
+	.bubbles-group.has-avatar {
+		padding-left: 36px;
+	}
+
+	.bubbles-group-avatar-container {
+		width: 28px;
+		height: 28px;
+	}
+
+	.bubbles-group-avatar {
+		width: 28px;
+		height: 28px;
+	}
+
+	.bubbles-group-avatar-img {
+		font-size: 12px;
+	}
+}
+
+/* ========================================================================== */
+/* Animations and Transitions */
+/* ========================================================================== */
+@keyframes fadeInUp {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.section-placeholder {
+	background: transparent !important;
+	border: none !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	transition: none !important;
+	pointer-events: none;
+}
+
+.date-separator[style*="display: none"] {
+	display: none !important;
+}
+
+.bubbles-date-group[data-is-first-for-date="false"] .date-separator {
+	display: none !important;
+}
+
+.message-item.updating {
+	opacity: 0.7;
+	transition: opacity 0.2s ease;
+}
+
+.deleted-account-icon {
+	opacity: 0.6;
+	filter: grayscale(100%);
+}
+
+@media (max-width: 768px) {
+	.section-placeholder {
+		min-height: 50px;
+	}
+}
+
+/* ========================================================================== */
+/* Restriction Banner - shown in place of the message input whenever
+   `ChatManager.resolveChatPermissions` denies posting (join needed,
+   broadcast read-only, personal mute, group default restriction,
+   slowmode wait, kicked). Drives both the informational text and any
+   optional action button (`join` / `join_request`). */
+/* ========================================================================== */
+.restriction-banner {
+	position: sticky;
+	bottom: 0;
+	background: var(--surface-gradient), var(--secondary-color);
+	border-top: 1px solid var(--surface-border-color);
+	padding: 16px;
+	z-index: 50;
+	backdrop-filter: blur(10px);
+}
+
+.restriction-banner-content {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	max-width: 100%;
+	gap: 16px;
+}
+
+/* Text-only banners (no CTA) are centred — Telegram-like. */
+.restriction-banner:not(:has(.restriction-banner-btn)) .restriction-banner-content {
+	justify-content: center;
+	text-align: center;
+}
+
+/* Single-line muted message — every banner state surfaces only one
+   short, secondary-coloured string (no bold title row). */
+.restriction-banner-message {
+	flex: 1;
+	min-width: 0;
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+}
+
+.restriction-banner-btn {
+	background: var(--brand-gradient);
+	box-shadow: var(--glow-sm);
+	color: rgb(var(--white-rgb));
+	border: none;
+	border-radius: var(--border-radius);
+	padding: 12px 20px;
+	font-size: var(--font-size-base);
+	font-weight: 500;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	transition: var(--transition-web);
+	flex-shrink: 0;
+	min-width: 120px;
+	justify-content: center;
+	box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.3);
+}
+
+.restriction-banner-btn:hover:not(:disabled) {
+	background: var(--accent-hover-color);
+	transform: translateY(-2px);
+	box-shadow: 0 6px 18px rgba(var(--accent-rgb), 0.4);
+}
+
+.restriction-banner-btn:active:not(:disabled) {
+	transform: translateY(0);
+}
+
+.restriction-banner-btn:disabled {
+	opacity: 0.7;
+	cursor: not-allowed;
+	transform: none;
+}
+
+.restriction-banner-btn-text {
+	font-weight: 500;
+}
+
+@media (max-width: 768px) {
+	.restriction-banner {
+		padding: 12px;
+	}
+
+	.restriction-banner-content {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 12px;
+	}
+
+	.restriction-banner-btn {
+		min-width: 100%;
+		justify-content: center;
+	}
+}
+
+/* ========================================================================== */
+/* Non-participant Status - Status for non-members */
+/* ========================================================================== */
+.non-participant-status {
+	color: var(--warning-color) !important;
+	font-style: italic;
+}
+
+.chat-interface[data-is-participant="false"] .message-input-container {
+	display: none;
+}
+
+.chat-interface[data-is-participant="false"] .chat-header {
+	background: linear-gradient(135deg, var(--secondary-color) 0%, rgba(var(--error-rgb), 0.1) 100%);
+}
+
+/* ========================================================================== */
+/* File Attach — preview strip and drag-and-drop overlay.
+ *
+ * Clicking the composer paperclip opens the Electron file dialog
+ * directly; the family of each picked / dropped file is auto-detected
+ * from MIME / extension. Selected files render as chips in
+ * `.attach-preview-strip`, which sits above the input pill. The
+ * drag-and-drop overlay covers `.messages-container` while a drag
+ * carrying files is hovering — the chat content stays visible behind
+ * the dimming veil so the user keeps spatial context.
+ * ========================================================================== */
+.message-input-container {
+	position: relative;
+}
+
+/* Preview strip (above input pill) */
+.attach-preview-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 8px 4px 10px;
+	max-height: 200px;
+	overflow-y: auto;
+}
+
+.attach-preview-strip.hidden {
+	display: none;
+}
+
+.attach-chip {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 6px 10px 6px 6px;
+	background: var(--surface-gradient), var(--secondary-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	max-width: 260px;
+	box-shadow: var(--shadow-small);
+	position: relative;
+}
+
+.attach-chip-thumb {
+	width: 40px;
+	height: 40px;
+	border-radius: var(--radius-sm);
+	object-fit: cover;
+	background: rgba(var(--text-muted-rgb), 0.18);
+	flex-shrink: 0;
+	transition: border-radius var(--transition-fast);
+}
+
+.attach-chip-thumb.is-round {
+	border-radius: 50%;
+}
+
+.attach-chip-thumb.is-loading {
+	background: linear-gradient(110deg, rgba(var(--accent-rgb), 0.08) 30%, rgba(var(--accent-rgb), 0.20) 50%, rgba(var(--accent-rgb), 0.08) 70%);
+	background-size: 200% 100%;
+	animation: attach-shimmer 1.2s linear infinite;
+}
+
+@keyframes attach-shimmer {
+	0%   { background-position: 200% 0; }
+	100% { background-position: -200% 0; }
+}
+
+.attach-chip-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--accent-color);
+}
+
+.attach-chip-body {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1;
+}
+
+.attach-chip-name {
+	font-size: var(--font-size-base);
+	color: var(--text-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 160px;
+}
+
+.attach-chip-meta {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 12px;
+	color: var(--text-muted-color);
+}
+
+.attach-chip-toggle {
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 8px;
+	background: rgba(var(--accent-rgb), 0.14);
+	color: var(--accent-color);
+	border: none;
+	border-radius: var(--radius);
+	font-size: 11px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color var(--transition-fast);
+}
+
+.attach-chip-toggle:hover {
+	background: rgba(var(--accent-rgb), 0.24);
+}
+
+.attach-chip-remove {
+	width: 22px;
+	height: 22px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(var(--text-muted-rgb), 0.18);
+	color: var(--text-color);
+	border: none;
+	border-radius: 50%;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.attach-chip-remove:hover {
+	background: rgba(var(--error-rgb), 0.20);
+	color: var(--error-color, #f04438);
+}
+
+/* Drag-and-drop overlay */
+.attach-drop-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(var(--accent-rgb), 0.08);
+	backdrop-filter: blur(2px);
+	-webkit-backdrop-filter: blur(2px);
+	border: 2px dashed rgba(var(--accent-rgb), 0.55);
+	border-radius: var(--radius);
+	pointer-events: none;
+	transition: opacity var(--transition-fast);
+}
+
+.attach-drop-overlay.hidden {
+	display: none;
+}
+
+.attach-drop-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 18px 28px;
+	background: var(--surface-gradient), var(--secondary-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-large);
+	color: var(--text-color);
+}
+
+.attach-drop-icon {
+	color: var(--accent-color);
+}
+
+.attach-drop-title {
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.attach-drop-hint {
+	font-size: 12px;
+	color: var(--text-muted-color);
+}
+
+/* Video note locks the caption: the input field is dimmed and
+   becomes uneditable. The placeholder swap is owned by FileAttach. */
+.message-input-container.is-no-caption .message-input {
+	opacity: 0.55;
+	cursor: not-allowed;
+	user-select: none;
+}
+
+/* Sticker message host — sits inside `.message-body` and behaves
+   like a transparent media block. The placeholder (`<span class=
+   "sticker-placeholder">`) is a real child layer rather than a
+   background-image on the host so it can cross-fade against the
+   freshly mounted Lottie / `<img>` content. Every visual child
+   (placeholder, stage, image, label) sits in the same absolute
+   slot — the host's intrinsic size comes from the inline width /
+   height the JS sets. */
+.sticker-message {
+	display: block;
+	position: relative;
+	border-radius: var(--radius-sm);
+	overflow: hidden;
+	max-width: 100%;
+}
+
+.sticker-placeholder {
+	position: absolute;
+	inset: 0;
+	background-repeat: no-repeat;
+	background-position: center;
+	background-size: contain;
+	opacity: 1;
+	transition: opacity 0.24s ease-out;
+	pointer-events: none;
+}
+
+.sticker-placeholder.is-leaving {
+	opacity: 0;
+}
+
+.sticker-message > .sticker-stage,
+.sticker-message > .sticker-image {
+	display: block;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.sticker-message > .sticker-stage > svg {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+}
+
+.sticker-message > .sticker-image {
+	object-fit: contain;
+}
+
+/* Fallback label — surfaces in disabled / decode-failure paths so
+   the bubble still reads as a sticker rather than a silent
+   silhouette. Anchored dead-centre on the host. */
+.sticker-fallback-label {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	padding: 4px 10px;
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	font-size: var(--font-size-xs);
+	font-weight: 500;
+	border-radius: var(--radius);
+	pointer-events: none;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+	white-space: nowrap;
+}
+
+/* Sticker-only bubbles drop the chat-bubble background entirely so
+   the sticker floats on the chat surface like the official client.
+   Reactions / captions reinstate the backdrop by virtue of NOT
+   matching the `.sticker-only` rule (see `createMessageElement`). */
+.message-bubble.sticker-only {
+	background: transparent !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	border-radius: 0;
+}
+
+.message-bubble.sticker-only > .message-body {
+	padding: 0;
+	background: transparent;
+}
+
+.message-bubble.sticker-only .message-meta {
+	position: absolute;
+	right: 4px;
+	bottom: 4px;
+	padding: 2px 8px;
+	background: rgba(var(--black-rgb), 0.45);
+	color: rgb(var(--white-rgb));
+	border-radius: var(--radius);
+	font-size: var(--font-size-xs);
+	pointer-events: none;
+}
+
+.message-bubble.sticker-only .message-meta .message-time,
+.message-bubble.sticker-only .message-meta .delivery-status {
+	color: inherit;
+}
+
+/* ========================================================================== */
+/* Playback Header - Global voice / audio / video-note player                  */
+/*                                                                            */
+/* Single-row sticky bar mounted at the top of `#right-panel`. The whole bar  */
+/* is clickable as a "reveal current message" target — buttons (toggle, mute, */
+/* close) and slider zones (scrub, volume) carry `data-action` so the         */
+/* controller's click router stops them from triggering the reveal. The       */
+/* `--progress` custom property on `.playback-scrub` drives the fill width    */
+/* and the handle position with a single composite-only write per rAF tick.   */
+/* ========================================================================== */
+.playback-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 14px;
+	min-height: 52px;
+	background: var(--secondary-color);
+	border-bottom: 1px solid var(--surface-border-color);
+	position: relative;
+	z-index: 11;
+	color: var(--text-color);
+	cursor: pointer;
+	transition: background var(--transition-fast);
+}
+
+/* DOM and visual order match: `toggle → kind → info → scrub → time →
+   volume → close` (see `playback-controller.js`). The `order` /
+   `flex` declarations stay explicit so a future DOM tweak doesn't
+   silently re-shuffle the bar. The info block keeps its natural width
+   (title + subtitle ellipsize on `min-width: 0`); the scrub rail
+   follows it and absorbs the remaining horizontal space so the
+   playhead has the longest possible drag surface. Time + volume
+   collapse into the right edge and only reveal on hover (see below). */
+.playback-header > .playback-toggle { order: 1; flex: 0 0 auto; }
+.playback-header > .playback-kind   { order: 2; flex: 0 0 auto; }
+.playback-header > .playback-info   { order: 3; flex: 0 1 auto; min-width: 0; max-width: 240px; }
+.playback-header > .playback-scrub  { order: 4; flex: 1 1 200px; min-width: 100px; }
+.playback-header > .playback-time   { order: 5; flex: 0 0 auto; }
+.playback-header > .playback-volume { order: 6; flex: 0 0 auto; }
+.playback-header > .playback-close  { order: 7; flex: 0 0 auto; }
+
+.playback-header:hover {
+	background: color-mix(in srgb, var(--secondary-color) 92%, var(--accent-color) 8%);
+}
+
+.playback-header.hidden {
+	display: none !important;
+}
+
+/* Toggle button — minimalistic, no accent disk: the accent colour
+   lives on the icon itself, hover lifts a soft translucent disk. */
+.playback-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 34px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--accent-color);
+	cursor: pointer;
+	transition: background var(--transition-fast),
+		transform var(--transition-fast);
+}
+
+.playback-header.is-loading .playback-toggle {
+	pointer-events: none;
+}
+
+.playback-header.is-error .playback-toggle {
+	color: rgb(var(--error-rgb, 235, 87, 87));
+}
+
+.playback-toggle:hover {
+	background: rgba(var(--accent-rgb), 0.12);
+}
+
+.playback-toggle:active {
+	transform: scale(0.94);
+}
+
+.playback-toggle-icon {
+	position: relative;
+	width: 20px;
+	height: 20px;
+}
+
+.playback-toggle-icon > svg {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	transition: opacity var(--transition-fast);
+}
+
+.playback-header.is-paused .playback-icon-play,
+.playback-header.is-playing .playback-icon-pause {
+	opacity: 1;
+}
+
+.playback-header.is-loading .playback-icon-play,
+.playback-header.is-loading .playback-icon-pause {
+	opacity: 0;
+}
+
+.playback-header.is-loading .playback-icon-loading {
+	opacity: 1;
+	animation: playback-spin 0.9s linear infinite;
+}
+
+.playback-icon-loading .loading-arc {
+	stroke-dasharray: 44 100;
+	stroke-dashoffset: 0;
+}
+
+@keyframes playback-spin {
+	to { transform: rotate(360deg); }
+}
+
+/* Kind chip — round avatar / glyph that hints at the track type. */
+.playback-kind {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 50%;
+	background: rgba(var(--accent-rgb), 0.14);
+	color: var(--accent-color);
+	overflow: hidden;
+	flex-shrink: 0;
+}
+
+.playback-kind .playback-kind-thumb {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* Title + subtitle stack. The container itself is part of the
+   "reveal active message" hit zone — no nested button, no
+   redundant outline, the bar's own hover state surfaces it. */
+.playback-info {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	line-height: 1.2;
+}
+
+.playback-title {
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.playback-subtitle {
+	font-size: var(--font-size-xs, 12px);
+	color: var(--text-muted-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Scrub rail — 4px line, accent fill, GPU-friendly. The fill width
+   is driven by the `--progress` custom property on the parent so a
+   single tick reads `style.setProperty('--progress', fraction)` and
+   the browser handles the visual update without a layout reflow. */
+.playback-scrub {
+	--progress: 0;
+	position: relative;
+	height: 18px;
+	display: flex;
+	align-items: center;
+	cursor: pointer;
+	touch-action: none;
+	outline: none;
+	min-width: 80px;
+}
+
+.playback-scrub-track {
+	position: absolute;
+	left: 0;
+	right: 0;
+	height: 4px;
+	top: 50%;
+	transform: translateY(-50%);
+	border-radius: var(--radius-pill);
+	background: rgba(var(--text-muted-rgb, 138, 150, 165), 0.28);
+}
+
+.playback-scrub-fill {
+	position: absolute;
+	left: 0;
+	height: 4px;
+	top: 50%;
+	width: 100%;
+	border-radius: var(--radius-pill);
+	background: var(--brand-gradient-line);
+	/* `scaleX(--progress)` + `transform-origin: left` lets the
+	   browser composite the fill without a layout pass — way
+	   smoother than animating `width`. */
+	transform: translateY(-50%) scaleX(var(--progress));
+	transform-origin: left center;
+	will-change: transform;
+	pointer-events: none;
+}
+
+/* Handle position can't ride a pure composite-only transform without
+   the cost of caching the rail width in JS, so we use `left` with the
+   `--progress` variable. The element is a tiny 13px circle with
+   absolute positioning — modern engines hoist its repaint into the
+   compositor with `will-change: left`. The handle is only visible on
+   hover, so even the worst-case repaint is one element per frame. */
+.playback-scrub-handle {
+	position: absolute;
+	left: calc(var(--progress, 0) * 100%);
+	top: 50%;
+	width: 13px;
+	height: 13px;
+	border-radius: 50%;
+	background: var(--accent-color);
+	box-shadow: 0 2px 6px rgba(var(--accent-rgb), 0.35);
+	transform: translate(-50%, -50%) scale(0.7);
+	opacity: 0;
+	transition: opacity 120ms ease, transform 120ms ease;
+	pointer-events: none;
+	will-change: left;
+}
+
+.playback-scrub:hover .playback-scrub-handle,
+.playback-scrub:focus-visible .playback-scrub-handle {
+	opacity: 1;
+	transform: translate(-50%, -50%) scale(1);
+}
+
+.playback-scrub:focus-visible {
+	outline: none;
+}
+
+.playback-scrub:focus-visible .playback-scrub-track {
+	background: rgba(var(--accent-rgb), 0.28);
+}
+
+.playback-time {
+	display: flex;
+	gap: 4px;
+	font-size: var(--font-size-xs, 12px);
+	color: var(--text-muted-color);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	/* Time + volume only matter while the user is interacting with the
+	   bar. They start collapsed (`max-width: 0` + `opacity: 0`) so the
+	   scrub rail owns the full horizontal space, and unfold to the
+	   right on hover / focus-within. `max-width` is the animatable
+	   surrogate for `width: auto` — the transition is smooth and the
+	   layout reflows in one go. */
+	max-width: 0;
+	opacity: 0;
+	overflow: hidden;
+	pointer-events: none;
+	transition: max-width 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 140ms ease, margin 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.playback-header:hover .playback-time,
+.playback-header:focus-within .playback-time {
+	max-width: 160px;
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.playback-time-sep {
+	opacity: 0.55;
+}
+
+/* Volume — icon-only by default, slider lives in a popout that
+   drops below the button on hover / focus-within. The popout is a
+   small floating card with a vertical slider inside.
+
+   Same collapse-on-idle rule as `.playback-time` above: the icon
+   wrapper is folded out of the layout until the bar is hovered or
+   focused, so the scrub rail keeps the full width. */
+.playback-volume {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	cursor: default;
+	max-width: 0;
+	opacity: 0;
+	overflow: visible;
+	pointer-events: none;
+	transition: max-width 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		opacity 140ms ease;
+}
+
+.playback-header:hover .playback-volume,
+.playback-header:focus-within .playback-volume {
+	max-width: 64px;
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.playback-volume-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--text-muted-color);
+	cursor: pointer;
+	transition: background var(--transition-fast),
+		color var(--transition-fast);
+}
+
+.playback-volume-btn:hover {
+	background: rgba(var(--accent-rgb), 0.10);
+	color: var(--text-color);
+}
+
+.playback-volume-icon-mute {
+	display: none;
+}
+
+.playback-header.is-muted .playback-volume-icon-loud {
+	display: none;
+}
+
+.playback-header.is-muted .playback-volume-icon-mute {
+	display: inline-block;
+}
+
+.playback-header.is-muted .playback-volume-btn {
+	color: var(--accent-color);
+}
+
+.playback-volume-popout {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 50%;
+	transform: translate(-50%, -4px);
+	padding: 14px 10px 12px;
+	background: var(--secondary-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+	opacity: 0;
+	pointer-events: none;
+	/* `transition-delay: 120ms` on the idle state holds the popout
+	   open briefly when the cursor exits — pairs with the bridge
+	   below so a diagonal flick or a momentary slip past the gap
+	   doesn't dismiss the menu mid-reach. Hover state overrides
+	   the delay so opening still feels instant. */
+	transition: opacity 120ms ease 120ms, transform 120ms ease 120ms;
+	z-index: 12;
+}
+
+/* Invisible bridge that covers the 6px gap between the volume button
+   and the popout card. Without it the cursor leaves `.playback-volume`
+   while traversing the gap, `:hover` drops, and the popout dismisses
+   mid-reach. Sized slightly wider than the popout so a diagonal
+   approach still lands on the bridge. The bridge inherits the
+   popout's `pointer-events` so it only captures hover when the menu
+   is open — when hidden it lets clicks fall through to anything
+   underneath. */
+.playback-volume-popout::before {
+	content: '';
+	position: absolute;
+	left: -8px;
+	right: -8px;
+	top: -10px;
+	height: 10px;
+}
+
+.playback-volume:hover .playback-volume-popout,
+.playback-volume:focus-within .playback-volume-popout {
+	opacity: 1;
+	pointer-events: auto;
+	transform: translate(-50%, 0);
+	transition-delay: 0s;
+}
+
+/* Vertical rail — bottom of track is 0, top is 1. The `--ratio`
+   custom property drives both the fill height and the handle
+   position. */
+.playback-volume-track {
+	--ratio: 1;
+	position: relative;
+	width: 18px;
+	height: 90px;
+	display: flex;
+	justify-content: center;
+	cursor: pointer;
+	touch-action: none;
+	outline: none;
+}
+
+.playback-volume-rail {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 4px;
+	top: 0;
+	bottom: 0;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--text-muted-rgb, 138, 150, 165), 0.28);
+}
+
+.playback-volume-fill {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	bottom: 0;
+	width: 4px;
+	height: calc(var(--ratio) * 100%);
+	border-radius: var(--radius-pill);
+	background: var(--brand-gradient-line);
+	pointer-events: none;
+}
+
+.playback-volume-handle {
+	position: absolute;
+	left: 50%;
+	bottom: calc(var(--ratio) * 100%);
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--accent-color);
+	box-shadow: 0 2px 5px rgba(var(--accent-rgb), 0.32);
+	transform: translate(-50%, 50%);
+	pointer-events: none;
+}
+
+.playback-close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: transparent;
+	color: var(--text-muted-color);
+	cursor: pointer;
+	transition: background var(--transition-fast),
+		color var(--transition-fast);
+}
+
+.playback-close:hover {
+	background: rgba(var(--text-muted-rgb, 138, 150, 165), 0.14);
+	color: var(--text-color);
+}
+
+/* Narrow viewport — drop the kind chip and shrink the gaps so the
+   scrub rail still gets enough room for a meaningful playhead. */
+@media (max-width: 720px) {
+	.playback-header {
+		gap: 8px;
+		padding: 6px 10px;
+	}
+
+	.playback-kind {
+		display: none;
+	}
+
+	/* The info stack can take over from the scrub rail when the bar
+	   gets very narrow — we keep both in flow but bias the growth
+	   weights so the playhead still has a useful drag surface. */
+	.playback-header > .playback-info {
+		max-width: 40%;
+	}
+}

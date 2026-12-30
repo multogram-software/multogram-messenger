@@ -1,0 +1,30 @@
+name: Something does not work
+description: A mistake in the messenger
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach `.session` or `.json` files, codes, passwords or proxy credentials.** Whoever has a session file has the account.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to repeat it
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      placeholder: 1.0.0, Windows 11
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The end of messenger.log. Remove phone numbers and file names first.
+      render: text

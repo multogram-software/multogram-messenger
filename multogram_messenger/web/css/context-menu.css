@@ -1,0 +1,340 @@
+/* ========================================================================== */
+/* Context Menu Styles - Styles for context menus */
+/* ========================================================================== */
+
+.context-menu {
+	position: absolute;
+	z-index: 10000;
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-large), var(--glass-sheen);
+	min-width: 220px;
+	max-width: 280px;
+	/* Cap the height to the viewport (minus a small margin) so very
+	   tall item lists never overflow the screen. The content area
+	   scrolls internally when needed. The positioner separately
+	   clamps the menu's bounding box to stay inside the viewport. */
+	max-height: calc(100vh - 32px);
+	opacity: 0;
+	transform: scale(0.8) translateY(-15px);
+	transition: none;
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	user-select: none;
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.context-menu.context-menu-show {
+	/* The keyframe animation owns the open transition end-to-end. The
+	   static `opacity` / `transform` values match the 100% keyframe so
+	   the element rests cleanly once `animation-fill-mode` hands
+	   control back, and removing this class on hide gives the
+	   `.context-menu-hide` transition a stable start point.
+
+	   `animation-fill-mode: both` is load-bearing. The `forwards` half
+	   holds the 100% keyframe values after the animation ends; the
+	   `backwards` half is the one that fixes the "double appearance"
+	   flicker — it makes the 0% keyframe values apply the moment the
+	   animation is declared, NOT only after the first tick. Without
+	   it the browser paints one frame using the cascade values
+	   (opacity 1, scale 1) between adding `.context-menu-show` and the
+	   animation's first tick, then snaps to the 0% keyframe (opacity 0,
+	   scale 0.8) on the next frame, then animates up — the user sees
+	   a full-size flash → snap to small → bounce up. With `both` the
+	   element starts at the 0% keyframe values immediately, so the
+	   animation is a single clean motion from small/invisible to
+	   full size. A `transition: all` lived here previously and raced
+	   the animation on the same properties — same family of bug. */
+	opacity: 1;
+	transform: scale(1) translateY(0);
+	pointer-events: auto;
+	animation: contextMenuShow 0.18s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+.context-menu.context-menu-hide {
+	opacity: 0;
+	transform: scale(0.9) translateY(-10px);
+	transition: opacity 0.18s ease-in, transform 0.18s ease-in;
+	pointer-events: none;
+}
+
+@keyframes contextMenuShow {
+	0% {
+		opacity: 0;
+		transform: scale(0.8) translateY(-15px);
+	}
+
+	50% {
+		opacity: 0.8;
+		transform: scale(1.02) translateY(-2px);
+	}
+
+	100% {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+}
+
+/* Padded on all four sides so the items inside can be inset rounded rows
+   rather than full-bleed strips — a hover that stops short of the menu's
+   own rounded edge is what stops the highlight from fighting the corner
+   radius. */
+.context-menu-content {
+	padding: 6px;
+	max-height: inherit;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+
+/* Reaction picker strip rendered above the menu items when the
+   entity exposes a non-empty `available_reactions` block. Mirrors
+   the floating bar from the official Telegram desktop client. */
+.context-menu-reactions {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 6px 8px;
+	margin: 0 2px 6px;
+	background: var(--surface-gradient), var(--surface-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.context-menu-reactions::-webkit-scrollbar {
+	display: none;
+}
+
+.context-menu-reactions .reaction-pick {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	cursor: pointer;
+	transition: transform var(--transition-fast), background-color var(--transition-fast);
+	flex-shrink: 0;
+	font-size: 22px;
+	line-height: 1;
+}
+
+.context-menu-reactions .reaction-pick {
+	transition: transform var(--dur) var(--ease-spring),
+		background-color var(--dur-fast) var(--ease-out);
+}
+
+.context-menu-reactions .reaction-pick:hover {
+	background: rgba(var(--accent-rgb), var(--surface-fill-active));
+	transform: scale(1.22);
+}
+
+.context-menu-reactions .reaction-pick:active {
+	transform: scale(0.92);
+}
+
+.context-menu-item {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	padding: 9px 11px;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	transition: background-color var(--dur-fast) var(--ease-out),
+		color var(--dur-fast) var(--ease-out);
+	font-size: var(--font-size-base);
+	color: var(--text-color);
+	white-space: nowrap;
+}
+
+.context-menu-item:hover {
+	background: var(--surface-gradient-hover), rgba(var(--accent-rgb), var(--surface-fill));
+	color: var(--accent-color);
+}
+
+.context-menu-item.danger {
+	color: var(--error-color);
+}
+
+.context-menu-item.danger:hover {
+	background: rgba(var(--error-rgb), 0.14);
+	color: var(--error-color);
+}
+
+.menu-icon {
+	width: 20px;
+	height: 20px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	color: var(--text-muted-color);
+}
+
+.menu-icon svg {
+	width: 18px;
+	height: 18px;
+	display: block;
+}
+
+.context-menu-item:hover .menu-icon {
+	color: var(--accent-color);
+}
+
+.context-menu-item.danger .menu-icon {
+	color: var(--error-color);
+}
+
+.menu-text {
+	flex: 1;
+	font-weight: 500;
+}
+
+/* Row that opens a submenu: chevron on the trailing edge, held in the
+   hover state while its submenu is open. */
+.context-menu-item .menu-chevron {
+	display: inline-flex;
+	flex-shrink: 0;
+	margin-left: 4px;
+	color: var(--text-muted-color);
+}
+
+.context-menu-item .menu-chevron svg {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+
+.context-menu-item.has-submenu.is-open {
+	background: var(--surface-gradient-hover), rgba(var(--accent-rgb), var(--surface-fill));
+	color: var(--accent-color);
+}
+
+.context-menu-item.has-submenu.is-open .menu-icon,
+.context-menu-item.has-submenu.is-open .menu-chevron,
+.context-menu-item:hover .menu-chevron {
+	color: var(--accent-color);
+}
+
+/* Muted trailing note: the value a copy row copies (an ID, a username). */
+.context-menu-item .menu-hint {
+	flex-shrink: 1;
+	min-width: 0;
+	max-width: 150px;
+	padding-left: 14px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--font-size-sm);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted-color);
+}
+
+/* The submenu panel floats above the menu it belongs to. */
+.context-submenu {
+	z-index: 10001;
+	min-width: 200px;
+	/* Copy rows show the value they copy; a full-length ID (and an
+	   `-100…` chat id) fits beside its label. The placement still caps
+	   the width to the window. */
+	max-width: 380px;
+}
+.context-submenu .context-menu-item .menu-hint {
+	max-width: 200px;
+}
+
+.context-menu-separator {
+	height: 1px;
+	background: var(--hairline-color);
+	margin: 5px 4px;
+}
+
+/* Centred placeholder rendered when no actions are available AND
+   no reaction picker is shown. Inherits the menu's typography so
+   it visually matches the rest of the surface. */
+.context-menu-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 18px 20px;
+	min-width: 180px;
+	color: var(--text-muted-color);
+	text-align: center;
+}
+
+.context-menu-empty svg {
+	opacity: 0.55;
+}
+
+.context-menu-empty-text {
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+}
+
+/* Reactions-only menu (picker bar without any action items below):
+   drop the bottom padding so the strip sits flush against the
+   bubble background — no awkward empty space. */
+.context-menu.with-reactions:not(.items-only) .context-menu-content {
+	padding: 0;
+}
+
+.context-menu.with-reactions:not(.items-only) .context-menu-reactions {
+	margin: 6px;
+}
+
+/* Export Dialog Styles */
+.export-info {
+	background: var(--surface-gradient), var(--surface-color);
+	border: 1px solid var(--surface-border-color);
+	padding: 16px;
+	border-radius: var(--border-radius-small);
+	margin-bottom: 16px;
+}
+
+.export-info p {
+	margin: 4px 0;
+	font-size: var(--font-size-sm);
+}
+
+.export-actions {
+	text-align: center;
+}
+
+.export-actions .btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+/* Rename Dialog Styles */
+#rename-dialog .form-group input {
+	width: 100%;
+}
+
+#rename-dialog .modal-body .form-group:last-child {
+	margin-bottom: 0;
+}
+
+/* Mobile responsive rules live in `css/responsive.css` so the whole
+   adaptive layer stays in one file. */
+
+/* Prevent context menu on touch devices from interfering */
+@media (hover: none) and (pointer: coarse) {
+	.context-menu-item:hover {
+		background: transparent;
+	}
+
+	.context-menu-item:active {
+		background: var(--surface-gradient-active);
+	}
+
+	.context-menu-item.danger:active {
+		background: rgba(var(--error-rgb), 0.1);
+	}
+}

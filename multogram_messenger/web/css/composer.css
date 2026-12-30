@@ -1,0 +1,483 @@
+/* ==========================================================================
+ * Composer — the rich message field (RichComposer), its formatting bar and
+ * the markup mode control (MarkupMode).
+ *
+ * The field is a contenteditable surface inside `.message-input`; the
+ * formatting it shows mirrors how a message renders in the chat
+ * (`.message-text` in chat.css), so the draft reads as the message will.
+ * ========================================================================== */
+
+:root {
+	/* Particle tile of hidden spoilers (white dots, 256 × 256). */
+	--spoiler-dots: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAAAYFBMVEUAAAD///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////98JRy6AAAAH3RSTlMAEBgoMDhASFBYYGhweICIkJigqLC4wMjQ6CAIBAIBEptYoAAADKZJREFUeAHt3Wtz2jwTBmB0QJJl2QWHtk/l5/D//+X7RTMZld59lRvW2XSyX9oGGuQLaXXEnLbTs8La9pdawTOu1/7f3p8ul+5hGM49VrgQTrIRAgVw//DLCyiffoDnhAxAjCeZ2PeTriAAatUPIBEEwJcv8iXWVo7LpX/h9kNjTuKBc8QDACGQAC0GAKaJKBSTJEsRAQgBdO59GHMMwL7Diy1lpKA0Ua0kAH/xEOB6LQW3fQwgnxqfB/DXXycc1ytOfloulQ8AoKAb/Ay5QdA8PzaSS+nJqd9a/QApHQOQ80ldEBfNR86DxfD+9NHj779POBgAYpzQ/Rbnnol7PuO21wFM08i8MSX4AwCAfQmA81kAoAUPwFcw/mrUhvd6Mh8f2wauRhbA2o8PwFXrDkDO3LneO0heHgHQMRAApXwcgGnCBSbrAQYQTnUx8gDosuVW2q5Xchg4zzwADg6gvb5z4wP962Z+CZASCSD/btEAXR5vMX3bzF1p6d7leIAYhxeBAMCES6tpjEQA/PMP2E0DA4la9QOAEAb4DKDDJ4Vlef7I4dF9rVJ4gPHFpfMZAfDTPQCwbXhRGQHI72N4LzvfJQDkp6XGqF025Pv6ZRkAMKb9QW04suFc+0MeYHwYNA5QCr92jgAEohUUvA41j1vX19+7baMJYZ7fa614CCClNwO0/DXeobwXAGg/ziEAKhoA3+2DMT/sC8cDAzz9PbPWOQmAUlgAYhd+WR4HwKlXdJGIAGjCPQD611gWZQFIcelVgGVpeeQewBj5JUcC4MkHk/cdbArlbAydNf77bxwghIdT84MArRX1s614yVzaBAC48YQwTXif+4AxKwCIJz7w6KLWBnDfEr5+Pf2h4X0HMH7GUzLmGbRIgbmq91z3rR9A/xHqlMT7rnmGA/ScicJqAHDurQAhHAxALBOafs9pFGCsUYQg/1kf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");
+}
+
+/* --- Field ---------------------------------------------------------------- */
+
+.message-input.rich-composer {
+	display: block;
+	min-width: 0;
+	cursor: text;
+}
+
+.rich-composer-surface {
+	outline: none;
+	white-space: pre-wrap;
+	word-break: break-word;
+	overflow-wrap: anywhere;
+	min-height: 1.45em;
+	caret-color: var(--accent-color);
+}
+
+.rich-composer-surface p {
+	margin: 0;
+}
+
+/* The placeholder of the empty field (Tiptap's Placeholder decoration). */
+.rich-composer-surface p.is-editor-empty:first-child::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	color: var(--text-muted-color);
+	pointer-events: none;
+	white-space: nowrap;
+}
+
+.message-input.rich-composer.is-readonly {
+	cursor: not-allowed;
+}
+
+.rich-composer-surface strong {
+	font-weight: 600;
+}
+
+.rich-composer-surface s {
+	opacity: 0.75;
+}
+
+.rich-composer-surface code.composer-code {
+	background: rgba(var(--accent-rgb), 0.12);
+	color: var(--text-color);
+	padding: 1px 4px;
+	border-radius: 4px;
+	font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+	font-size: 0.92em;
+}
+
+.rich-composer-surface pre.composer-pre {
+	margin: 4px 0;
+	padding: 6px 10px;
+	background: rgba(var(--black-rgb), 0.22);
+	border-left: 3px solid rgba(var(--accent-rgb), 0.55);
+	border-radius: var(--radius-sm);
+	font-family: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+	font-size: 0.92em;
+	white-space: pre-wrap;
+}
+
+.rich-composer-surface pre.composer-pre code {
+	background: none;
+	padding: 0;
+	font: inherit;
+}
+
+.rich-composer-surface blockquote.composer-quote {
+	margin: 4px 0;
+	padding: 3px 10px;
+	border-left: 3px solid var(--accent-color);
+	background: rgba(var(--accent-rgb), 0.08);
+	border-radius: 0 6px 6px 0;
+}
+
+.rich-composer-surface a.composer-link {
+	color: var(--accent-color);
+	text-decoration: underline;
+	text-decoration-color: rgba(var(--accent-rgb), 0.45);
+	text-underline-offset: 2px;
+	cursor: text;
+}
+
+/* A spoiler in the draft stays readable: the particles drift over it. */
+.rich-composer-surface tg-spoiler.composer-spoiler {
+	background-image: var(--spoiler-dots);
+	background-size: 96px;
+	background-color: rgba(var(--text-muted-rgb), 0.18);
+	border-radius: 4px;
+	padding: 0 1px;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+	animation: spoiler-drift 9s linear infinite;
+}
+
+[data-theme="light"] .rich-composer-surface tg-spoiler.composer-spoiler {
+	background-color: rgba(var(--text-muted-rgb), 0.28);
+}
+
+@keyframes spoiler-drift {
+	from {
+		background-position: 0 0;
+	}
+	to {
+		background-position: 96px 48px;
+	}
+}
+
+/* --- Formatting bar (above a selection) ----------------------------------- */
+
+.composer-format-bar {
+	position: fixed;
+	z-index: 10050;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 4px;
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow-large), var(--glass-sheen);
+	animation: composer-bar-in var(--dur-fast) var(--ease-out);
+	user-select: none;
+}
+
+.composer-format-bar.hidden {
+	display: none;
+}
+
+@keyframes composer-bar-in {
+	from {
+		opacity: 0;
+		transform: translateY(4px) scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.composer-format-btn {
+	width: 32px;
+	height: 32px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--text-color);
+	cursor: pointer;
+	transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.composer-format-btn svg {
+	width: 20px;
+	height: 20px;
+}
+
+.composer-format-btn:hover {
+	background: rgba(var(--accent-rgb), var(--surface-fill-hover));
+	color: var(--accent-color);
+}
+
+.composer-format-btn.is-active {
+	background: rgba(var(--accent-rgb), var(--surface-fill-active));
+	color: var(--accent-color);
+}
+
+.composer-format-btn.is-primary {
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+}
+
+.composer-format-btn.is-primary:hover {
+	background: var(--brand-gradient-hover);
+	color: rgb(var(--white-rgb));
+}
+
+.composer-format-sep {
+	width: 1px;
+	height: 20px;
+	margin: 0 3px;
+	background: var(--hairline-color);
+}
+
+.composer-format-bar.is-link {
+	gap: 4px;
+	padding-left: 8px;
+}
+
+.composer-link-input {
+	width: 260px;
+	max-width: 60vw;
+	height: 32px;
+	padding: 0 8px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-sm);
+	background: var(--field-bg);
+	box-shadow: var(--field-inset);
+	color: var(--text-color);
+	font: inherit;
+	font-size: var(--font-size-sm);
+	outline: none;
+}
+
+.composer-link-input:focus {
+	border-color: var(--accent-color);
+	box-shadow: var(--focus-ring);
+}
+
+/* --- Markup mode control -------------------------------------------------- */
+
+.input-area .markup-mode-btn {
+	position: relative;
+}
+
+.input-area .markup-mode-btn[data-mode="plain"] {
+	opacity: 0.6;
+}
+
+.input-area .markup-mode-btn[data-format]:not([data-format=""]),
+.input-area .markup-mode-btn.is-open {
+	color: var(--accent-color);
+}
+
+.markup-mode-badge {
+	position: absolute;
+	top: -3px;
+	right: -4px;
+	min-width: 18px;
+	height: 15px;
+	padding: 0 4px;
+	border-radius: var(--radius-pill);
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 15px;
+	letter-spacing: 0.02em;
+	text-align: center;
+	box-shadow: var(--glow-sm);
+	pointer-events: none;
+	animation: composer-badge-in var(--dur) var(--ease-spring);
+}
+
+.markup-mode-badge.hidden {
+	display: none;
+}
+
+@keyframes composer-badge-in {
+	from {
+		transform: scale(0.4);
+		opacity: 0;
+	}
+	to {
+		transform: none;
+		opacity: 1;
+	}
+}
+
+.markup-menu {
+	position: fixed;
+	z-index: 10050;
+	width: 300px;
+	padding: 6px;
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-large), var(--glass-sheen);
+	overflow-y: auto;
+	animation: composer-bar-in var(--dur-fast) var(--ease-out);
+}
+
+.markup-menu-title {
+	padding: 8px 10px 6px;
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--text-muted-color);
+}
+
+.markup-menu-item {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	width: 100%;
+	padding: 8px 10px;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--text-color);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.markup-menu-item:hover {
+	background: var(--surface-gradient-hover), rgba(var(--accent-rgb), var(--surface-fill));
+}
+
+.markup-menu-check {
+	flex: 0 0 18px;
+	height: 18px;
+	margin-top: 1px;
+	color: var(--accent-color);
+}
+
+.markup-menu-check svg {
+	width: 18px;
+	height: 18px;
+}
+
+.markup-menu-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.markup-menu-label {
+	font-size: var(--font-size-base);
+}
+
+.markup-menu-item.is-selected .markup-menu-label {
+	color: var(--accent-color);
+	font-weight: 600;
+}
+
+.markup-menu-hint {
+	font-size: var(--font-size-xs);
+	line-height: 1.35;
+	color: var(--text-muted-color);
+}
+
+.markup-menu-footer {
+	margin: 6px 4px 2px;
+	padding: 8px 6px 4px;
+	border-top: var(--hairline);
+	font-size: var(--font-size-xs);
+	line-height: 1.4;
+	color: var(--text-muted-color);
+}
+
+/* --- Edit mode ------------------------------------------------------------ */
+
+.reply-banner.is-edit .reply-banner-sender {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.reply-banner.is-edit .reply-banner-sender svg {
+	width: 14px;
+	height: 14px;
+}
+
+.message-input-container.is-editing .send-btn .send-icon {
+	display: none;
+}
+
+.message-input-container:not(.is-editing) .send-btn .edit-confirm-icon {
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rich-composer-surface tg-spoiler.composer-spoiler {
+		animation: none;
+	}
+	.composer-format-bar,
+	.markup-menu,
+	.markup-mode-badge {
+		animation: none;
+	}
+}
+
+/* --- Attachment strip: "send as" switch ------------------------------------ */
+
+.attach-preview-strip {
+	flex-direction: column;
+	flex-wrap: nowrap;
+	gap: 8px;
+}
+
+.attach-strip-items {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.attach-strip-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+
+.attach-send-as {
+	display: inline-flex;
+	flex-shrink: 0;
+	padding: 2px;
+	gap: 2px;
+	background: var(--field-bg);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	box-shadow: var(--field-inset);
+}
+
+.attach-send-as-option {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 12px 0 10px;
+	border: none;
+	border-radius: var(--radius-pill);
+	background: transparent;
+	color: var(--text-muted-color);
+	font: inherit;
+	font-size: var(--font-size-sm);
+	cursor: pointer;
+	transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.attach-send-as-option svg {
+	width: 16px;
+	height: 16px;
+}
+
+.attach-send-as-option:hover {
+	color: var(--text-color);
+}
+
+.attach-send-as-option.is-selected {
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	box-shadow: var(--glow-sm);
+}
+
+.attach-send-as-option[aria-disabled="true"] {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.attach-strip-hint {
+	min-width: 0;
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Sent as files, a picture is a document: its tile wears a file corner. */
+.attach-chip-thumb.is-file {
+	position: relative;
+	-webkit-mask-image: linear-gradient(225deg, transparent 9px, #000 9px);
+	mask-image: linear-gradient(225deg, transparent 9px, #000 9px);
+}

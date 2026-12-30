@@ -1,0 +1,125 @@
+/* The parts that exist only here: sign-in by phone, import by drag and drop.
+   Colours and sizes come from the messenger's own variables. */
+
+.standalone-sign-in,
+.launcher-card.signing-in .launcher-list-view,
+.launcher-card.signing-in .launcher-add-view {
+	display: none;
+}
+
+.launcher-card.signing-in .standalone-sign-in {
+	display: flex;
+}
+
+.standalone-sign-in [data-step] {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.standalone-sign-in [data-step][hidden] {
+	display: none;
+}
+
+.standalone-sign-in a {
+	color: var(--accent-color);
+}
+
+.standalone-note,
+.standalone-hint {
+	margin: 0;
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+}
+
+.standalone-hint {
+	font-size: var(--font-size-xs);
+	text-align: center;
+}
+
+.standalone-drop {
+	position: fixed;
+	inset: 16px;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 2px dashed var(--accent-color);
+	border-radius: var(--border-radius-medium, 10px);
+	background: rgba(var(--accent-rgb), 0.12);
+	color: var(--text-color);
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.15s ease;
+}
+
+.launcher-screen.dropping .standalone-drop {
+	opacity: 1;
+}
+
+/* Sponsored messages ------------------------------------------------------- */
+.sponsored {
+	flex-shrink: 0;
+	background: var(--surface-gradient), var(--secondary-color);
+	border: 1px solid var(--hairline-color);
+	color: var(--text-color);
+}
+
+.sponsored.in-list {
+	order: 9999;
+	align-self: flex-start;
+	width: min(30rem, 100%);
+	margin: 12px 0;
+	padding: 10px 12px;
+	border-radius: var(--border-radius);
+}
+
+.sponsored.in-bar {
+	padding: 8px 16px;
+	border-width: 0 0 1px;
+	cursor: pointer;
+}
+
+.sponsored-head {
+	display: flex;
+	gap: 8px;
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+}
+
+.sponsored-info {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent-color);
+	font: inherit;
+	cursor: pointer;
+}
+
+.sponsored-title {
+	margin-top: 2px;
+	font-weight: 600;
+	font-size: var(--font-size-sm);
+	color: var(--accent-color);
+}
+
+.sponsored.in-list .sponsored-title {
+	cursor: pointer;
+}
+
+.sponsored-text {
+	font-size: var(--font-size-sm);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.sponsored-open {
+	width: 100%;
+	margin-top: 10px;
+}
+
+.sponsored.in-bar .sponsored-open {
+	display: none;
+}

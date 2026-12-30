@@ -1,0 +1,943 @@
+/* Messenger - Responsive layout
+ *
+ * Owns every cross-cutting media query that adapts the three-panel
+ * messenger shell (left → accounts, center → dialogs, right → chat)
+ * to tablet- and phone-sized viewports.
+ *
+ * Mobile state machine
+ * --------------------
+ * On viewports ≤ 768px the shell switches from a side-by-side layout
+ * to a single-view stack driven by two attributes on `#app`:
+ *
+ *   data-view   = "dialogs" | "chat"
+ *     "dialogs" → center panel is on screen, right panel slides out.
+ *     "chat"    → right panel is on screen, center panel slides off.
+ *
+ *   data-drawer = "open" | "closed"
+ *     "open"  → left panel slides in over the current view with a
+ *               scrim behind it.
+ *     "closed" (default) → left panel is parked off-screen.
+ *
+ * Both attributes are managed by `MessengerApp.applyMobileView` /
+ * `setMobileDrawer` in `js/app.js`. CSS only reacts to them — it does
+ * not toggle them.
+ *
+ * On viewports > 768px every override below is inert (the attributes
+ * still ride along on the element but nothing matches them), so the
+ * classic desktop layout in `panels.css` keeps its grip.
+ *
+ * Touch-only tweaks (`hover: none / pointer: coarse`) sit at the
+ * bottom and apply at every viewport so a stylus or finger on a
+ * tablet-sized window still gets the right feedback.
+ */
+
+/* ========================================================================== */
+/* Tablet — compact three-pane layout                                          */
+/* The shell still shows all three panels side-by-side; the left and          */
+/* center panes simply shrink so the chat keeps a useful width.               */
+/* ========================================================================== */
+@media (min-width: 769px) and (max-width: 1024px) {
+	:root {
+		--left-panel-width: 64px;
+		--center-panel-width: 280px;
+	}
+
+	.accounts-header {
+		padding: 12px 6px;
+	}
+
+	.left-panel-brand {
+		width: 32px;
+		height: 32px;
+	}
+
+	.account-avatar {
+		width: 38px;
+		height: 38px;
+	}
+
+	.dialogs-header {
+		padding: 12px;
+	}
+
+	.dialog-item {
+		padding: 10px 12px;
+		min-height: 68px;
+		gap: 10px;
+	}
+
+	.dialog-avatar {
+		width: 46px;
+		height: 46px;
+	}
+
+	.chat-header {
+		padding: 10px 12px;
+	}
+}
+
+/* ========================================================================== */
+/* Mobile — single-view stack with slide-out drawer                            */
+/* Drives the data-view / data-drawer state machine described above.          */
+/* ========================================================================== */
+@media (max-width: 768px) {
+	html,
+	body {
+		font-size: var(--font-size-base);
+	}
+
+	body {
+		overscroll-behavior-y: contain;
+	}
+
+	/* The shell becomes a single positioning context for the three
+	   panels — they overlay each other and the active view is the one
+	   whose transform is identity. */
+	.app {
+		position: fixed;
+		inset: 0;
+		display: block;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Left panel → slide-out drawer                                     */
+	/* The shadow only applies while the drawer is open. With the high   */
+	/* `z-index` we need so the open drawer floats above both view       */
+	/* panels, leaving the shadow on while the panel is parked off-      */
+	/* screen at `translate3d(-100%, 0, 0)` would bleed it back into the */
+	/* viewport — visible as a phantom dark strip on the left edge when  */
+	/* the chat / dialogs panels swap (e.g. opening the in-chat search). */
+	/* `transition: box-shadow` keeps the open / close visual symmetry.  */
+	/* ---------------------------------------------------------------- */
+	.left-panel {
+		position: fixed;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 76px;
+		min-width: 0;
+		z-index: 1000;
+		transform: translate3d(-100%, 0, 0);
+		transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+			box-shadow 0.22s ease;
+		box-shadow: none;
+		border-right: 1px solid var(--hairline-color);
+	}
+
+	.app[data-drawer="open"] .left-panel {
+		transform: translate3d(0, 0, 0);
+		box-shadow: var(--shadow-large);
+	}
+
+	.left-panel-scrim {
+		position: fixed;
+		inset: 0;
+		background: rgba(var(--black-rgb), 0.45);
+		backdrop-filter: blur(2px);
+		-webkit-backdrop-filter: blur(2px);
+		z-index: 999;
+		opacity: 0;
+		visibility: hidden;
+		transition: opacity 0.22s ease, visibility 0s 0.22s;
+	}
+
+	.app[data-drawer="open"] .left-panel-scrim {
+		opacity: 1;
+		visibility: visible;
+		transition: opacity 0.22s ease;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Center panel (dialogs list) — full viewport in dialogs view      */
+	/* ---------------------------------------------------------------- */
+	.center-panel {
+		position: fixed;
+		inset: 0;
+		width: 100%;
+		min-width: 0;
+		max-width: none;
+		border-right: none;
+		transform: translate3d(0, 0, 0);
+		transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+		z-index: 50;
+	}
+
+	.app[data-view="chat"] .center-panel {
+		transform: translate3d(-30%, 0, 0);
+		visibility: hidden;
+		transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+			visibility 0s 0.24s;
+	}
+
+	.dialogs-header {
+		padding: 10px 12px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.dialogs-header-row {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.dialogs-header-row .dialogs-search {
+		flex: 1;
+		margin-bottom: 0;
+	}
+
+	.dialog-item {
+		padding: 10px 12px;
+		min-height: 66px;
+		gap: 10px;
+	}
+
+	.dialog-item:hover {
+		transform: none;
+	}
+
+	.dialog-avatar {
+		width: 46px;
+		height: 46px;
+		font-size: 16px;
+	}
+
+	.dialogs-footer {
+		padding: 10px 12px;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Right panel (chat) — slides in over the dialogs in chat view     */
+	/* ---------------------------------------------------------------- */
+	.right-panel {
+		position: fixed;
+		inset: 0;
+		z-index: 60;
+		background:
+			radial-gradient(130% 70% at 50% 0%,
+				rgba(var(--accent-rgb), var(--surface-tint)) 0%,
+				transparent 62%),
+			var(--primary-color);
+		transform: translate3d(100%, 0, 0);
+		transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+		visibility: hidden;
+	}
+
+	.app[data-view="chat"] .right-panel {
+		transform: translate3d(0, 0, 0);
+		visibility: visible;
+	}
+
+	/* Idle (no chat selected) — empty state takes the full screen with
+	   matching tone so the user doesn't see a stale dialogs preview
+	   blink through during the slide. */
+	.no-chat-state {
+		padding: 24px;
+	}
+
+	.no-chat-icon svg {
+		width: 56px;
+		height: 56px;
+	}
+
+	.no-chat-content h2 {
+		font-size: var(--font-size-base);
+	}
+
+	.no-chat-content p {
+		font-size: var(--font-size-sm);
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Chat header — back button surfaces, compact paddings              */
+	/* ---------------------------------------------------------------- */
+	.chat-header {
+		padding: 8px 8px 8px 4px;
+		gap: 8px;
+	}
+
+	.chat-back-btn {
+		display: inline-flex !important;
+	}
+
+	.chat-avatar {
+		width: 36px;
+		height: 36px;
+	}
+
+	.chat-actions {
+		gap: 4px;
+	}
+
+	.chat-actions .btn-icon {
+		width: 36px;
+		height: 36px;
+	}
+
+	.chat-actions .btn-icon svg {
+		width: 22px;
+		height: 22px;
+	}
+
+	/* Messages keep a wider bubble cap on small screens since the
+	   composer footer is the limiting factor for legibility. */
+	.messages-list {
+		padding-inline: 10px;
+	}
+
+	.bubbles-group.has-avatar {
+		padding-left: 40px;
+	}
+
+	.message-bubble {
+		max-width: min(82vw, 30rem);
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Message input pill                                                 */
+	/* ---------------------------------------------------------------- */
+	.message-input-container {
+		padding: 8px 10px 10px;
+	}
+
+	.input-area {
+		gap: 4px;
+		padding: 4px 6px 4px 8px;
+	}
+
+	.input-area .btn-icon {
+		width: 36px;
+		height: 36px;
+	}
+
+	.input-area .btn-icon svg {
+		width: 22px;
+		height: 22px;
+	}
+
+	.input-area .send-btn {
+		width: 38px;
+		height: 38px;
+	}
+
+	.attach-preview-strip {
+		max-height: 160px;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Modals — go full-screen so forms and lists get real estate       */
+	/* ---------------------------------------------------------------- */
+	.modal-content {
+		width: 100%;
+		max-width: 100%;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0;
+		border-radius: 0;
+		transform: translateY(16px) scale(1);
+	}
+
+	.modal.modal-show .modal-content {
+		transform: translateY(0) scale(1);
+	}
+
+	.modal-content-picker,
+	.modal-content-tabs,
+	.modal-content-settings {
+		max-width: 100%;
+		max-height: 100dvh;
+	}
+
+	.modal-header {
+		padding: 14px 16px;
+	}
+
+	.modal-body {
+		padding: 14px 16px;
+	}
+
+	.modal-body-tabs {
+		padding: 14px 16px;
+	}
+
+	.modal-content-settings .modal-body {
+		padding: 8px 14px 14px;
+	}
+
+	.modal-footer {
+		padding: 12px 16px 16px;
+	}
+
+	.modal-footer-split {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 10px;
+	}
+
+	.modal-footer-actions {
+		justify-content: flex-end;
+	}
+
+	.form-row {
+		grid-template-columns: 1fr;
+	}
+
+	.profile-identity {
+		grid-template-columns: 56px 1fr;
+		grid-template-rows: auto auto;
+	}
+
+	.profile-avatar-actions {
+		grid-column: 1 / -1;
+		flex-direction: row;
+		justify-content: flex-end;
+	}
+
+	.privacy-row {
+		grid-template-columns: 1fr;
+		gap: 8px;
+	}
+
+	/* Dialog popup (alert / confirm / prompt) — stays a compact card,
+	   not a full-screen sheet. The shared `.dialog-card` rule already
+	   caps the width and the natural height grows with content; we
+	   only soften the overlay padding so the card breathes on phones,
+	   and trim the card's min-width below 360px viewports so it does
+	   not overflow horizontally. */
+	.dialog-overlay {
+		padding: 16px;
+	}
+
+	.dialog-card {
+		min-width: 0;
+		width: auto;
+		max-width: min(420px, calc(100vw - 32px));
+		max-height: calc(100dvh - 32px);
+		border-radius: var(--radius-lg);
+	}
+
+	.dialog-card-header {
+		padding: 14px 16px;
+	}
+
+	.dialog-body {
+		padding: 14px 16px;
+	}
+
+	.dialog-footer {
+		padding: 10px 16px 14px;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Context menu — keep it a compact floating pill, never widen to   */
+	/* fill the screen. The positioner already clamps it against the    */
+	/* viewport, so we only tighten the upper bound and trim the item   */
+	/* paddings so it reads as a calm popup rather than a full sheet.   */
+	/* ---------------------------------------------------------------- */
+	.context-menu {
+		min-width: 184px;
+		max-width: min(260px, calc(100vw - 24px));
+		max-height: calc(100dvh - 24px);
+		border-radius: var(--radius);
+	}
+
+	.context-menu-content {
+		padding: 6px 0;
+	}
+
+	.context-menu-item {
+		padding: 11px 14px;
+		font-size: var(--font-size-sm);
+		gap: 10px;
+	}
+
+	.menu-icon {
+		width: 20px;
+		height: 20px;
+	}
+
+	.menu-icon svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Launcher card — full screen on phones. The list view (sessions)    */
+	/* and add view (form) share the same outer card; on mobile we let    */
+	/* the card itself own the scroll instead of the inner nested scroll  */
+	/* containers, so the user can't get stuck inside a sub-scroll        */
+	/* fighting with the page swipe.                                       */
+	/* ---------------------------------------------------------------- */
+	.launcher-screen {
+		padding: 0;
+	}
+
+	.launcher-card {
+		max-width: 100%;
+		min-height: 100dvh;
+		max-height: 100dvh;
+		border-radius: 0;
+		border: none;
+		padding: 14px 14px 16px;
+		gap: 14px;
+		overflow-y: auto;
+		-webkit-overflow-scrolling: touch;
+	}
+
+	/* List view — sessions grid drops its inner scroll cap so the
+	   whole card scrolls together. */
+	.launcher-sessions {
+		max-height: none;
+		grid-template-columns: 1fr;
+	}
+
+	/* Add view — the inner form's own `max-height + overflow-y: auto`
+	   is lifted so the launcher-card is the only scroll container.
+	   Form rows collapse to a single column at this width (incl. the
+	   proxy host/port pair which doesn't fit two-up at 320–360px).
+	   The action row stretches across the full width so primary /
+	   secondary buttons read as equal-weight 50/50 targets. */
+	.launcher-add-header {
+		padding: 4px 0;
+	}
+
+	.launcher-add-title {
+		font-size: var(--font-size-base);
+	}
+
+	.launcher-form {
+		max-height: none;
+		overflow: visible;
+		padding-right: 0;
+		gap: 14px;
+	}
+
+	.launcher-form .form-row {
+		grid-template-columns: 1fr;
+		gap: 14px;
+	}
+
+	.launcher-proxy-fields .form-row {
+		grid-template-columns: 1fr;
+	}
+
+	.launcher-add-view .launcher-actions {
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+
+	.launcher-add-view .launcher-actions .btn {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Emoji picker — slide over the composer full-width                 */
+	/* ---------------------------------------------------------------- */
+	.emoji-picker {
+		left: 8px;
+		right: 8px;
+		width: auto;
+		bottom: calc(100% + 6px);
+	}
+
+	.emoji-grid {
+		grid-template-columns: repeat(7, 1fr);
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Playback header — drop the kind chip already handled at 720px    */
+	/* (see chat.css). The grid template below shrinks the title slot   */
+	/* further so it never crowds the scrub rail.                       */
+	/* ---------------------------------------------------------------- */
+	.playback-header {
+		padding: 6px 8px;
+		column-gap: 6px;
+	}
+
+	.playback-title {
+		font-size: var(--font-size-xs);
+	}
+
+	.playback-subtitle {
+		display: none;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Message-search panel covers the dialogs list — already inset 0   */
+	/* but on mobile we must make sure it stays above the slid-out     */
+	/* right panel so search keeps working from the dialogs view.       */
+	/*                                                                  */
+	/* The panel ships with a 220ms `searchPanelEnter` opacity fade-in  */
+	/* (see `components.css`). That fade is fine on desktop where the   */
+	/* panel just pops in over the dialogs, but on mobile the search    */
+	/* open also kicks off the chat→dialogs slide transition (240ms)   */
+	/* — running both in parallel leaves the panel semi-transparent     */
+	/* during the slide, exposing the dialogs underneath. Disabling     */
+	/* the panel's own fade-in keeps it fully opaque from the first    */
+	/* frame; the view slide is the only entrance the user sees.       */
+	/* ---------------------------------------------------------------- */
+	.message-search-panel {
+		z-index: 70;
+		animation: none;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Playback header — when the shell relocates the bar above the     */
+	/* dialogs list (mobile + dialogs view), keep it flush with the     */
+	/* center-panel and let the dialogs-header / scroller follow it     */
+	/* naturally. `#center-panel` is `flex-direction: column`, so the   */
+	/* header simply becomes the first row of the column without any    */
+	/* extra hooks.                                                     */
+	/* ---------------------------------------------------------------- */
+	#center-panel > .playback-header {
+		flex-shrink: 0;
+	}
+
+	/* ---------------------------------------------------------------- */
+	/* Restriction banner footer — re-stack actions                      */
+	/* (rule already present in chat.css; nothing extra needed)         */
+	/* ---------------------------------------------------------------- */
+}
+
+/* ========================================================================== */
+/* Phone — narrow viewports tighten typography and avatar sizing               */
+/* ========================================================================== */
+@media (max-width: 420px) {
+	.dialog-item {
+		min-height: 62px;
+		padding: 8px 10px;
+	}
+
+	.dialog-avatar {
+		width: 42px;
+		height: 42px;
+		font-size: 14px;
+	}
+
+	.dialog-title {
+		font-size: var(--font-size-sm);
+	}
+
+	.message-preview {
+		font-size: 12px;
+	}
+
+	.chat-header {
+		padding: 6px 6px 6px 2px;
+	}
+
+	.chat-avatar {
+		width: 32px;
+		height: 32px;
+	}
+
+	.chat-title {
+		font-size: var(--font-size-sm);
+	}
+
+	.chat-status {
+		font-size: 11px;
+	}
+
+	.chat-actions .btn-icon {
+		width: 34px;
+		height: 34px;
+	}
+
+	.input-area .btn-icon {
+		width: 34px;
+		height: 34px;
+	}
+
+	.input-area .send-btn {
+		width: 36px;
+		height: 36px;
+	}
+
+	.emoji-grid {
+		grid-template-columns: repeat(6, 1fr);
+	}
+}
+
+/* ========================================================================== */
+/* Mobile-only / desktop-only utility classes                                  */
+/* `.mobile-only` defaults to display:none on desktop and is unhidden inside  */
+/* the @media (max-width: 768px) block above for the elements that opt in.    */
+/* ========================================================================== */
+.mobile-only {
+	display: none !important;
+}
+
+@media (max-width: 768px) {
+	.mobile-only {
+		display: inline-flex !important;
+	}
+
+	.desktop-only {
+		display: none !important;
+	}
+}
+
+/* ========================================================================== */
+/* Media viewer (lightbox) — tablet/mobile adjustments                         */
+/* The desktop layout is generous (88px container padding, 80px play disc,    */
+/* 48px gallery arrows) — on a narrow viewport those proportions crowd the    */
+/* media itself. Tablet shrinks them; phone pulls the arrows in to the edge   */
+/* and drops the volume slider rail that only matters with a pointer.        */
+/* ========================================================================== */
+@media (max-width: 1024px) {
+	.media-viewer .media-viewer-container {
+		padding: 56px 64px;
+	}
+
+	.media-viewer .gallery-prev-btn {
+		left: 14px;
+	}
+
+	.media-viewer .gallery-next-btn {
+		right: 14px;
+	}
+
+	.media-viewer .gallery-slider-controls button {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+@media (max-width: 768px) {
+	.media-viewer .media-viewer-container {
+		padding: 24px 12px;
+	}
+
+	.media-viewer .media-content img,
+	.media-viewer .media-stage,
+	.media-viewer .media-stage .media-image,
+	.media-viewer .media-frame {
+		max-width: 100vw;
+		max-height: 78dvh;
+	}
+
+	.media-viewer .video-container,
+	.media-viewer .video-container video {
+		max-width: 100vw;
+		max-height: 78dvh;
+	}
+
+	.media-viewer .close-btn {
+		top: 10px;
+		right: 10px;
+		width: 38px;
+		height: 38px;
+	}
+
+	.media-viewer .close-btn .icon-svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	.media-viewer .zoom-controls {
+		top: 10px;
+		left: 10px;
+		padding: 3px;
+		gap: 4px;
+	}
+
+	.media-viewer .zoom-btn {
+		width: 32px;
+		height: 32px;
+	}
+
+	.media-viewer .center-play-btn {
+		width: 60px;
+		height: 60px;
+	}
+
+	.media-viewer .center-play-btn .icon-svg {
+		width: 26px;
+		height: 26px;
+	}
+
+	/* Gallery arrows pull in to the screen edge — at this width the
+	   safe area below the close button stays clear because the arrows
+	   are vertically centred. */
+	.media-viewer .gallery-prev-btn {
+		left: 6px;
+	}
+
+	.media-viewer .gallery-next-btn {
+		right: 6px;
+	}
+
+	.media-viewer .gallery-slider-controls button {
+		width: 40px;
+		height: 40px;
+	}
+
+	.media-viewer .gallery-slider-controls button .icon-svg {
+		width: 18px;
+		height: 18px;
+	}
+
+	.media-viewer .gallery-counter {
+		bottom: 12px;
+		padding: 5px 12px;
+		font-size: 12px;
+	}
+
+	/* Video chrome — denser padding, compact buttons. Controls row
+	   allows wrapping so a long elapsed/duration label can break onto
+	   its own row instead of pushing the volume / fullscreen buttons
+	   off-screen. */
+	.media-viewer .video-controls {
+		padding: 12px 10px 10px;
+		gap: 8px;
+	}
+
+	.media-viewer .controls-row {
+		gap: 8px;
+		flex-wrap: wrap;
+	}
+
+	.media-viewer .left-controls,
+	.media-viewer .right-controls {
+		gap: 2px;
+	}
+
+	.media-viewer .video-control-btn {
+		width: 34px;
+		height: 34px;
+	}
+
+	.media-viewer .video-control-btn .icon-svg {
+		width: 20px;
+		height: 20px;
+	}
+
+	.media-viewer .time-display {
+		min-width: 0;
+		font-size: 12px;
+		padding: 0 2px;
+	}
+
+	/* Touch surfaces can't hover the slim slider rail open. Replace
+	   the hover-reveal with a single tap target — the mute button —
+	   which on touch toggles full volume directly. */
+	.media-viewer .volume-container {
+		padding-right: 0;
+	}
+
+	.media-viewer .volume-slider-container {
+		display: none;
+	}
+
+	.media-viewer .media-controls {
+		bottom: 12px;
+		right: 12px;
+		gap: 6px;
+	}
+
+	.media-viewer .media-controls button {
+		width: 36px;
+		height: 36px;
+	}
+}
+
+@media (max-width: 420px) {
+	.media-viewer .media-viewer-container {
+		padding: 16px 6px;
+	}
+
+	.media-viewer .center-play-btn {
+		width: 52px;
+		height: 52px;
+	}
+
+	.media-viewer .center-play-btn .icon-svg {
+		width: 22px;
+		height: 22px;
+	}
+
+	.media-viewer .gallery-slider-controls button {
+		width: 36px;
+		height: 36px;
+	}
+
+	.media-viewer .gallery-prev-btn {
+		left: 4px;
+	}
+
+	.media-viewer .gallery-next-btn {
+		right: 4px;
+	}
+
+	.media-viewer .close-btn {
+		width: 34px;
+		height: 34px;
+	}
+
+	.media-viewer .video-control-btn {
+		width: 32px;
+		height: 32px;
+	}
+}
+
+/* ========================================================================== */
+/* Touch-only — kill hover-driven visual shifts so taps don't get sticky      */
+/* feedback on phones / tablets. Active state replaces the missing hover.     */
+/* ========================================================================== */
+@media (hover: none) and (pointer: coarse) {
+	.dialog-item:hover,
+	.account-item:hover,
+	.btn-icon:hover,
+	.filter-btn:hover,
+	.forward-item:hover {
+		background: transparent;
+		border-color: transparent;
+		box-shadow: none;
+		transform: none;
+	}
+
+	/* The open conversation still has to read as open on touch. */
+	.dialog-item.active:hover {
+		background: var(--brand-gradient);
+		box-shadow: var(--glow);
+	}
+
+	.dialog-item:active {
+		background: rgba(var(--accent-rgb), var(--surface-fill));
+	}
+
+	.account-item:active {
+		background: rgba(var(--accent-rgb), var(--surface-fill));
+	}
+
+	.btn-icon:active {
+		background: rgba(var(--accent-rgb), var(--surface-fill-hover));
+	}
+
+	/* Press feedback stays on the brand wash in both modes — the surface
+	   alpha ladder already steps up for light mode, so a separate grey
+	   override would only break the tint. */
+
+	/* No hover on touch — the playback header's time + volume can't
+	   live behind a hover trigger, so we unfold them permanently.
+	   `max-width` is generous on purpose: the elements still keep
+	   their natural width, the cap just lets the transition resolve
+	   when a stylus / touchpad happens to send synthetic hover. */
+	.playback-time,
+	.playback-volume {
+		max-width: 240px;
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	/* Media-viewer video chrome stays visible on touch — there's no
+	   hover to reveal it, and the controls bar lifting on every tap
+	   would feel jittery. */
+	.media-viewer .video-controls {
+		opacity: 1;
+		transform: none;
+		pointer-events: auto;
+	}
+}

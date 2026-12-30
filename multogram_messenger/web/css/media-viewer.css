@@ -1,0 +1,916 @@
+/* ==========================================================================
+   MediaViewer (lightbox)
+   ----------------------------------------------------------------------------
+   Styles for `js/lib/media-viewer.js`. The library injects its DOM into
+   `<body>` once `MediaViewer.init()` runs; this stylesheet covers the
+   whole surface — backdrop, image/video viewport, navigation, zoom,
+   gallery counter and the error overlay used on load failures.
+
+   Design language matches the rest of the client (dark backdrop, accent
+   button, generous hit targets) so the lightbox feels like a natural
+   extension of the chat surface rather than a third-party widget.
+   ========================================================================== */
+
+.media-viewer {
+	position: fixed;
+	inset: 0;
+	z-index: 5000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+	transition: opacity 200ms ease, visibility 200ms ease;
+}
+
+.media-viewer.active {
+	pointer-events: auto;
+	opacity: 1;
+	visibility: visible;
+}
+
+.media-viewer.hidden {
+	pointer-events: none;
+	opacity: 0;
+	visibility: hidden;
+}
+
+.media-viewer-overlay {
+	position: absolute;
+	inset: 0;
+	background: rgba(var(--scrim-rgb), 0.92);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	cursor: zoom-out;
+}
+
+.media-viewer-container {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 64px 88px;
+	box-sizing: border-box;
+}
+
+.media-viewer .media-content {
+	position: relative;
+	max-width: 100%;
+	max-height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.media-viewer .media-content img {
+	max-width: min(96vw, 1600px);
+	max-height: 88vh;
+	width: auto;
+	height: auto;
+	display: block;
+	object-fit: contain;
+	border-radius: var(--radius-sm);
+	box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+	user-select: none;
+	-webkit-user-drag: none;
+}
+
+/* Image stage — wraps the final `<img>` plus the blur cover that
+   fades out over it. The image is in normal flow so the stage
+   shrinks to fit the natural display size; the blur is positioned
+   absolute and sized through `inset: 0`, so it always covers the
+   exact image area regardless of intrinsic dimensions. Atomic
+   replacement of `.media-frame` (the loading placeholder) keeps the
+   image perfectly centered inside `.media-content` from the very
+   first paint — no flex side-by-side glitch. */
+.media-viewer .media-stage {
+	position: relative;
+	display: inline-block;
+	max-width: min(96vw, 1600px);
+	max-height: 88vh;
+	line-height: 0;
+}
+
+.media-viewer .media-stage .media-image {
+	display: block;
+	max-width: min(96vw, 1600px);
+	max-height: 88vh;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+	border-radius: var(--radius-sm);
+	box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+}
+
+.media-viewer .media-stage .media-stage-blur {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	filter: blur(28px) saturate(1.05);
+	transform: scale(1.06);
+	border-radius: var(--radius-sm);
+	pointer-events: none;
+	-webkit-user-drag: none;
+	user-select: none;
+	opacity: 1;
+	transition: opacity 320ms ease;
+	will-change: opacity;
+}
+
+.media-viewer .media-stage .media-stage-blur.media-stage-blur-hidden {
+	opacity: 0;
+}
+
+.media-viewer .media-content img.zoomable {
+	cursor: grab;
+	/* Both transitions kept on the same rule — using a single
+	   `transition` shorthand here means specificity can't strip the
+	   opacity tween (set by `.media-image`) when the zoom class lands
+	   on the element before the fade-in trigger. */
+	transition: transform 120ms ease-out, opacity 280ms ease;
+	will-change: transform, opacity;
+}
+
+.media-viewer .media-content img.zoomable.dragging {
+	cursor: grabbing;
+	transition: none;
+}
+
+/* Soft placeholder shown while a media item is resolving. Sized to
+   the original aspect ratio (set inline by `_paintPlaceholder`) so
+   the eventual `<img>` / `<video>` paints in place with zero layout
+   shift. No spinner, no progress bar — a blurred Telegram stripped
+   JPEG is enough to hint "loading" while keeping the surface calm.
+   For images the frame fades out as the real `<img>` fades in; for
+   videos the same blur is reused as a cover above the `<video>`
+   until the first frame is decoded. */
+.media-viewer .media-frame {
+	position: relative;
+	/* Anchor on the viewport — the flex parent has no intrinsic width
+	   to resolve a percentage against. `aspect-ratio` (set inline)
+	   drives the height. The width ceiling matches the eventual
+	   `.media-image` ceiling so the swap from placeholder to image
+	   doesn't jump in size. */
+	width: min(96vw, 1600px);
+	max-height: 88vh;
+	/* Fallback when `aspect-ratio` cannot apply: old browsers, an
+	   inline style that didn't make it through, etc. Without this
+	   the frame would collapse and the blur would never paint. */
+	min-height: 200px;
+	aspect-ratio: 16 / 9;
+	border-radius: var(--radius-sm);
+	overflow: hidden;
+	background: rgb(var(--scrim-rgb));
+	box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+}
+
+/* Stripped JPEG painted as the soft backdrop. `scale(1.06)` hides the
+   halo the gaussian kernel leaves along the edges. */
+.media-viewer .media-frame-blur {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	filter: blur(28px) saturate(1.05);
+	transform: scale(1.06);
+	-webkit-user-drag: none;
+	user-select: none;
+}
+
+/* Final image — starts transparent so the swap from blur is a single
+   crossfade. `media-shown` (added on the next animation frame) drives
+   the transition to opaque without a perceptible jolt. */
+.media-viewer .media-image {
+	opacity: 0;
+	transition: opacity 280ms ease;
+	will-change: opacity;
+}
+
+.media-viewer .media-image.media-shown {
+	opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.media-viewer .media-image,
+	.media-viewer .media-stage .media-stage-blur {
+		transition: none;
+	}
+}
+
+/* Video viewport */
+.media-viewer .video-container {
+	position: relative;
+	max-width: min(96vw, 1600px);
+	max-height: 88vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: var(--radius-sm);
+	overflow: hidden;
+	background: rgb(var(--black-rgb));
+	box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+}
+
+.media-viewer .video-container.video-container-gif {
+	background: transparent;
+	box-shadow: none;
+}
+
+.media-viewer .video-container video {
+	max-width: 100%;
+	max-height: 88vh;
+	display: block;
+	background: rgb(var(--black-rgb));
+}
+
+.media-viewer .center-play-btn {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 80px;
+	height: 80px;
+	border-radius: 50%;
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	border: 1px solid rgba(var(--white-rgb), 0.18);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	transition: transform 120ms ease, background 120ms ease;
+}
+
+.media-viewer .center-play-btn:hover {
+	background: rgba(var(--black-rgb), 0.72);
+	transform: translate(-50%, -50%) scale(1.05);
+}
+
+.media-viewer .center-play-btn .icon-svg {
+	width: 36px;
+	height: 36px;
+}
+
+/* In-video controls bar — slides up on hover/focus over a soft
+   gradient. Visual language follows the project: dark backdrop,
+   accent-coloured playhead (`--accent-color`), generous hit targets,
+   subtle tweens. The whole strip translates up by 4px while hidden
+   so the reveal feels lifted, not bolted on. */
+.media-viewer .video-controls {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	padding: 18px 22px 18px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	background: linear-gradient(
+		180deg,
+		rgba(var(--black-rgb), 0) 0%,
+		rgba(var(--black-rgb), 0.45) 55%,
+		rgba(var(--black-rgb), 0.78) 100%
+	);
+	color: rgb(var(--white-rgb));
+	opacity: 0;
+	transform: translateY(4px);
+	transition: opacity 220ms ease, transform 220ms ease;
+	pointer-events: none;
+	/* Stack above `.video-frame-blur` (z-index 1) so the controls
+	   stay clickable during the brief crossfade window. */
+	z-index: 5;
+}
+
+.media-viewer .video-container:hover .video-controls,
+.media-viewer .video-controls:focus-within {
+	opacity: 1;
+	transform: translateY(0);
+	pointer-events: auto;
+}
+
+/* Track that hosts the buffered + playhead bars. Wrapped a few
+   pixels above the click area so the hit target stays generous even
+   when the visible bar is thin. */
+.media-viewer .progress-container {
+	position: relative;
+	height: 14px;
+	display: flex;
+	align-items: center;
+	background: transparent;
+	cursor: pointer;
+}
+
+.media-viewer .progress-container::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 50%;
+	height: 4px;
+	transform: translateY(-50%);
+	background: rgba(var(--white-rgb), 0.18);
+	border-radius: var(--radius-pill);
+	transition: height 140ms ease;
+}
+
+.media-viewer .progress-container:hover::before,
+.media-viewer .progress-container:active::before {
+	height: 6px;
+}
+
+/* Buffered-range bar — sits behind the playhead and tracks
+   `video.buffered`. Soft white so the accent-coloured playhead
+   stays the visual focus. */
+.media-viewer .buffer-bar {
+	position: absolute;
+	left: 0;
+	top: 50%;
+	height: 4px;
+	transform: translateY(-50%);
+	width: calc(var(--progress, 0) * 100%);
+	background: rgba(var(--white-rgb), 0.32);
+	border-radius: var(--radius-pill);
+	transition: width 200ms ease-out, height 140ms ease;
+	pointer-events: none;
+}
+
+.media-viewer .progress-container:hover .buffer-bar,
+.media-viewer .progress-container:active .buffer-bar {
+	height: 6px;
+}
+
+/* Accent-coloured playhead. The library writes `--progress` (0..1)
+   on `timeupdate` / drag, so width is derived from the custom
+   property — anything fancier would lag the actual playhead. */
+.media-viewer .progress-bar {
+	position: absolute;
+	left: 0;
+	top: 50%;
+	height: 4px;
+	transform: translateY(-50%);
+	width: calc(var(--progress, 0) * 100%);
+	background: var(--accent-color);
+	border-radius: var(--radius-pill);
+	transition: width 80ms linear, height 140ms ease;
+	pointer-events: none;
+}
+
+/* While playing, the rAF ticker repaints `--progress` every frame,
+   so the width transition would only stack overlapping 80ms easings
+   and lag behind the actual playhead. Height transition is kept so
+   the hover-thicken still animates. */
+.media-viewer .progress-container.is-playing .progress-bar {
+	transition: height 140ms ease;
+}
+
+.media-viewer .progress-container:hover .progress-bar,
+.media-viewer .progress-container:active .progress-bar {
+	height: 6px;
+}
+
+/* Scrub thumb — a small dot at the playhead that grows on hover.
+   Pure CSS pseudo, no extra DOM needed. */
+.media-viewer .progress-bar::after {
+	content: '';
+	position: absolute;
+	right: -7px;
+	top: 50%;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--brand-gradient-line);
+	box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0.32);
+	transform: translateY(-50%) scale(0);
+	transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.media-viewer .progress-container:hover .progress-bar::after,
+.media-viewer .progress-container:active .progress-bar::after {
+	transform: translateY(-50%) scale(1);
+	box-shadow: 0 0 0 4px rgba(var(--accent-rgb), 0.22);
+}
+
+/* Blur cover stacked above the `<video>` element while the decoder
+   produces its first frame. The video element renders black until
+   metadata + first frame land on the client; this cover hides that
+   gap so the open animation feels like a single crossfade from the
+   placeholder to playback. `loadeddata`/`canplay`/`playing` add
+   `video-frame-blur-hidden` to fade the cover out, and the JS removes
+   it after the transition window. */
+.media-viewer .video-container .video-frame-blur {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	display: block;
+	object-fit: cover;
+	filter: blur(28px) saturate(1.05);
+	transform: scale(1.06);
+	z-index: 1;
+	pointer-events: none;
+	-webkit-user-drag: none;
+	user-select: none;
+	opacity: 1;
+	transition: opacity 320ms ease;
+}
+
+.media-viewer .video-container .video-frame-blur.video-frame-blur-hidden {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.media-viewer .video-container .video-frame-blur {
+		transition: none;
+	}
+}
+
+/* Buffering spinner inside the rendered `<video>` viewport. Used
+   only for mid-stream stalls — `waiting` / `stalled` events from the
+   decoder, or seeks into an unbuffered region. The initial "loading
+   first frame" state is covered by the blur cover above. */
+@keyframes media-loading-spinner-spin {
+	to { transform: rotate(360deg); }
+}
+
+/* The buffer spinner reuses the same spin keyframes as before. Sized
+   smaller than the closed-state placeholder spinner — playback is
+   already on-screen, the spinner is a hint, not the primary content. */
+.media-viewer .video-buffer-spinner {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	transform: translate(-50%, -50%);
+	width: 64px;
+	height: 64px;
+	z-index: 4;
+	pointer-events: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(var(--black-rgb), 0.42);
+	-webkit-backdrop-filter: blur(6px);
+	backdrop-filter: blur(6px);
+	box-shadow: 0 4px 14px rgba(var(--black-rgb), 0.32);
+}
+
+.media-viewer .video-buffer-spinner svg {
+	width: 36px;
+	height: 36px;
+	animation: media-loading-spinner-spin 1s linear infinite;
+}
+
+.media-viewer .video-buffer-spinner .track {
+	stroke: rgba(var(--white-rgb), 0.22);
+}
+
+.media-viewer .video-buffer-spinner .arc {
+	stroke: rgba(var(--white-rgb), 0.95);
+	stroke-dasharray: 95;
+	stroke-dashoffset: 25;
+	transform-origin: 50% 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.media-viewer .video-buffer-spinner svg {
+		animation: none;
+	}
+	.media-viewer .buffer-bar {
+		transition: none;
+	}
+}
+
+.media-viewer .controls-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+}
+
+.media-viewer .left-controls,
+.media-viewer .right-controls {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.media-viewer .video-control-btn {
+	width: 38px;
+	height: 38px;
+	border: none;
+	border-radius: 50%;
+	background: transparent;
+	color: rgb(var(--white-rgb));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: background 160ms ease, transform 160ms ease, color 160ms ease;
+}
+
+.media-viewer .video-control-btn:hover {
+	background: rgba(var(--white-rgb), 0.14);
+}
+
+.media-viewer .video-control-btn:active {
+	transform: scale(0.94);
+	background: rgba(var(--white-rgb), 0.18);
+}
+
+.media-viewer .video-control-btn:focus-visible {
+	outline: none;
+	background: rgba(var(--white-rgb), 0.18);
+	box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.55);
+}
+
+.media-viewer .video-control-btn .icon-svg {
+	width: 22px;
+	height: 22px;
+}
+
+/* Play/pause sits at the start of the controls row — the project's
+   primary action gets a subtle accent-coloured glyph on hover so it
+   stands out from the secondary buttons (volume, pip, fullscreen). */
+.media-viewer .play-pause-btn:hover {
+	color: var(--accent-color);
+	background: rgba(var(--white-rgb), 0.14);
+}
+
+.media-viewer .time-display {
+	font-variant-numeric: tabular-nums;
+	font-size: 13px;
+	font-weight: 500;
+	letter-spacing: 0.01em;
+	color: rgba(var(--white-rgb), 0.92);
+	min-width: 92px;
+	padding: 0 6px;
+	text-align: left;
+}
+
+.media-viewer .volume-container {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding-right: 4px;
+}
+
+.media-viewer .volume-slider-container {
+	position: relative;
+	width: 0;
+	height: 22px;
+	overflow: hidden;
+	transition: width 220ms cubic-bezier(0.32, 0.72, 0.16, 1);
+}
+
+.media-viewer .volume-container:hover .volume-slider-container,
+.media-viewer .volume-slider-container:focus-within {
+	width: 92px;
+}
+
+.media-viewer .volume-progress {
+	position: absolute;
+	left: 8px;
+	right: 8px;
+	top: 50%;
+	height: 4px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--white-rgb), 0.22);
+	transform: translateY(-50%);
+	pointer-events: none;
+	overflow: hidden;
+}
+
+.media-viewer .volume-progress-bar {
+	height: 100%;
+	width: calc(var(--progress, 1) * 100%);
+	background: rgb(var(--white-rgb));
+	border-radius: inherit;
+	transition: width 120ms ease-out;
+}
+
+.media-viewer .volume-slider {
+	width: 100%;
+	height: 22px;
+	margin: 0;
+	-webkit-appearance: none;
+	appearance: none;
+	background: transparent;
+	cursor: pointer;
+}
+
+.media-viewer .volume-slider::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: rgb(var(--white-rgb));
+	box-shadow: 0 1px 2px rgba(var(--black-rgb), 0.4);
+	transition: transform 140ms ease;
+}
+
+.media-viewer .volume-slider:hover::-webkit-slider-thumb,
+.media-viewer .volume-slider:active::-webkit-slider-thumb {
+	transform: scale(1.18);
+}
+
+.media-viewer .volume-slider::-moz-range-thumb {
+	width: 12px;
+	height: 12px;
+	border: none;
+	border-radius: 50%;
+	background: rgb(var(--white-rgb));
+	box-shadow: 0 1px 2px rgba(var(--black-rgb), 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.media-viewer .video-controls,
+	.media-viewer .video-control-btn,
+	.media-viewer .progress-container::before,
+	.media-viewer .progress-bar,
+	.media-viewer .progress-bar::after,
+	.media-viewer .buffer-bar,
+	.media-viewer .volume-slider-container,
+	.media-viewer .volume-progress-bar {
+		transition: none;
+	}
+}
+
+/* Gallery navigation arrows */
+.media-viewer .gallery-slider-controls {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.media-viewer .gallery-slider-controls button {
+	pointer-events: auto;
+	position: absolute;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	border: 1px solid rgba(var(--white-rgb), 0.16);
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	transition: background 150ms ease, transform 150ms ease;
+}
+
+.media-viewer .gallery-prev-btn {
+	left: 24px;
+}
+
+.media-viewer .gallery-next-btn {
+	right: 24px;
+}
+
+.media-viewer .gallery-slider-controls button:hover {
+	background: rgba(var(--accent-rgb), 0.82);
+	border-color: rgba(var(--accent-rgb), 0.9);
+	transform: translateY(-50%) scale(1.05);
+}
+
+.media-viewer .gallery-slider-controls button .icon-svg {
+	width: 22px;
+	height: 22px;
+}
+
+/* Counter pill */
+.media-viewer .gallery-counter {
+	position: absolute;
+	bottom: 24px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 6px 14px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--black-rgb), 0.55);
+	border: 1px solid rgba(var(--white-rgb), 0.12);
+	color: rgb(var(--white-rgb));
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	user-select: none;
+}
+
+/* Top-right close */
+.media-viewer .close-btn {
+	position: absolute;
+	top: 18px;
+	right: 18px;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	border: 1px solid rgba(var(--white-rgb), 0.16);
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	transition: background 150ms ease, transform 150ms ease;
+	z-index: 2;
+}
+
+.media-viewer .close-btn:hover {
+	background: rgba(var(--avatar-red-rgb), 0.85);
+	transform: scale(1.05);
+}
+
+.media-viewer .close-btn .icon-svg {
+	width: 22px;
+	height: 22px;
+}
+
+/* Right-side stacked controls (prev/next/fullscreen) — kept for video */
+.media-viewer .media-controls {
+	position: absolute;
+	bottom: 24px;
+	right: 24px;
+	display: flex;
+	gap: 8px;
+}
+
+.media-viewer .media-controls button {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	border: 1px solid rgba(var(--white-rgb), 0.16);
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+}
+
+.media-viewer .media-controls button:hover {
+	background: rgba(var(--black-rgb), 0.78);
+}
+
+/* Zoom buttons sit as a horizontal pill in the top-left corner of
+   the viewer — a row layout so the three icons aren't stacked
+   awkwardly along the right edge while the user is reading the
+   image. */
+.media-viewer .zoom-controls {
+	position: absolute;
+	top: 18px;
+	left: 18px;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 6px;
+	padding: 4px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--black-rgb), 0.45);
+	border: 1px solid rgba(var(--white-rgb), 0.12);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	z-index: 2;
+}
+
+.media-viewer .zoom-btn {
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	border: none;
+	background: transparent;
+	color: rgb(var(--white-rgb));
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	transition: background 150ms ease;
+}
+
+.media-viewer .zoom-btn:hover {
+	background: rgba(var(--accent-rgb), 0.32);
+}
+
+.media-viewer .zoom-btn .icon-svg {
+	width: 18px;
+	height: 18px;
+}
+
+/* Fullscreen state */
+.media-viewer.fullscreen .close-btn,
+.media-viewer.fullscreen .gallery-counter {
+	opacity: 0.6;
+}
+
+/* Error overlay surfaced inside `.media-content` on load failure
+   and inside individual gallery tiles (`.image-gallery-item.error`). */
+.media-error-overlay {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(var(--scrim-rgb), 0.6);
+	border-radius: inherit;
+	opacity: 0;
+	transition: opacity 200ms ease;
+	z-index: 5;
+}
+
+.media-error-overlay.show {
+	opacity: 1;
+}
+
+.media-error-overlay.fade-out {
+	opacity: 0;
+}
+
+.media-error-content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+	color: rgb(var(--white-rgb));
+	text-align: center;
+}
+
+.media-error-icon {
+	width: 36px;
+	height: 36px;
+	color: var(--error-soft-color);
+}
+
+.media-error-icon .icon-svg {
+	width: 100%;
+	height: 100%;
+}
+
+/* One sentence saying what happened. The viewer has no room for a
+   technical disclosure, so the raw cause stays in the console — the
+   surface only has to tell the user why the frame is empty. */
+.media-error-text {
+	max-width: 260px;
+	font-size: var(--font-size-sm);
+	line-height: 1.45;
+	color: rgba(var(--white-rgb), 0.86);
+	text-wrap: pretty;
+}
+
+.media-retry-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 16px;
+	border-radius: var(--radius-pill);
+	border: 1px solid rgba(var(--white-rgb), 0.18);
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	cursor: pointer;
+	font-size: 13px;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+	transition: background 150ms ease, border-color 150ms ease;
+}
+
+.media-retry-btn:hover {
+	background: rgba(var(--accent-rgb), 0.82);
+	border-color: rgba(var(--accent-rgb), 0.9);
+}
+
+.media-retry-btn:hover {
+	background: rgba(var(--black-rgb), 0.78);
+}
+
+.media-retry-btn .icon-svg {
+	width: 16px;
+	height: 16px;
+}
+
+/* Fullscreen video state — let the video stretch to fill */
+.media-viewer.fullscreen .video-container {
+	max-width: 100vw;
+	max-height: 100vh;
+	border-radius: 0;
+}
+
+/* Avoid the chat surface scrolling under the lightbox while open */
+body.modal-open .media-viewer.active {
+	z-index: 5000;
+}

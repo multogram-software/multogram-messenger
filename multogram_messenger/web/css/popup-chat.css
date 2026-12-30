@@ -1,0 +1,411 @@
+/* ========================================================================== */
+/* Popup Chat Preview — read-only floating chat opened by long-press         */
+/* on a dialog row. Styled to match Telegram's lacquered card aesthetic       */
+/* (rounded corners, layered shadow, subtle border).                          */
+/*                                                                            */
+/* z-index 9700 puts the popup above the right panel (50), the lightbox       */
+/* (5000) and the modal layer (9500), but below the context menu (10000)     */
+/* and the toast stack (10005), matching the user's "above chat, below       */
+/* menus" expectation.                                                        */
+/* ========================================================================== */
+
+.popup-chat {
+	position: fixed;
+	top: 80px;
+	left: 80px;
+	width: 420px;
+	height: 560px;
+	min-width: 320px;
+	min-height: 360px;
+	/* Floating card over the shell — frosted like the modals, so a popup
+	   preview reads as the same material as every other detached surface. */
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	color: var(--text-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-xl), var(--glass-sheen);
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	z-index: 9700;
+	transform: translateZ(0);
+	transition: opacity var(--dur) var(--ease-out), transform var(--dur-slow) var(--ease-out);
+	opacity: 1;
+	will-change: transform, opacity;
+}
+
+/* Mounting state — the popup is in the DOM but the open transition  */
+/* hasn't started yet. JS strips this class on the next animation    */
+/* frame so the entrance animation runs.                              */
+.popup-chat.is-mounting {
+	opacity: 0;
+	transform: translateY(6px) scale(0.97);
+}
+
+/* Closing state — the JS lifecycle drives the transition then       */
+/* removes the node when `transitionend` fires.                       */
+.popup-chat.is-closing {
+	opacity: 0;
+	transform: translateY(6px) scale(0.97);
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.popup-chat,
+	.popup-chat.is-mounting,
+	.popup-chat.is-closing {
+		transition: none;
+	}
+}
+
+.popup-chat.is-dragging,
+.popup-chat.is-resizing {
+	transition: none;
+	user-select: none;
+}
+
+/* ========================================================================== */
+/* Header — drag handle, identity, close button                              */
+/* ========================================================================== */
+.popup-chat-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--hairline-color);
+	background: var(--surface-gradient);
+	cursor: grab;
+	flex-shrink: 0;
+	user-select: none;
+}
+
+.popup-chat.is-dragging .popup-chat-header {
+	cursor: grabbing;
+}
+
+.popup-chat-avatar {
+	width: 36px;
+	height: 36px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	overflow: hidden;
+	background: var(--surface-color, var(--secondary-color));
+}
+
+.popup-chat-avatar img,
+.popup-chat-avatar .popup-chat-avatar-img,
+.popup-chat-avatar .avatar-initial {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-weight: 600;
+	font-size: 14px;
+	color: var(--text-color);
+}
+
+.popup-chat-avatar img {
+	object-fit: cover;
+}
+
+.popup-chat-avatar svg {
+	width: 18px;
+	height: 18px;
+}
+
+.popup-chat-identity {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	overflow: hidden;
+}
+
+.popup-chat-title {
+	font-size: var(--font-size-md, 14px);
+	font-weight: 600;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: var(--text-color);
+}
+
+.popup-chat-subtitle {
+	font-size: 11px;
+	color: var(--text-muted-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.popup-chat-close {
+	width: 28px;
+	height: 28px;
+	border: none;
+	background: transparent;
+	color: var(--text-muted-color);
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.popup-chat-close:hover {
+	background: rgba(var(--accent-rgb), var(--surface-fill-hover));
+	color: var(--accent-color);
+}
+
+/* ========================================================================== */
+/* Body — reuses .messages-container / .messages-list rules from chat.css.   */
+/* The overrides below keep the inner virtual scroller behaving like the     */
+/* main chat but constrained to the popup's box.                              */
+/* ========================================================================== */
+.popup-chat-body {
+	flex: 1;
+	min-height: 0;
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	/* Mirror the main chat backdrop's accent glow so bubbles float. */
+	background:
+		radial-gradient(130% 70% at 50% 0%,
+			rgba(var(--accent-rgb), var(--surface-tint)) 0%,
+			transparent 62%),
+		var(--primary-color);
+}
+
+.popup-chat-messages {
+	flex: 1;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding-inline: 12px;
+	display: flex;
+	flex-direction: column;
+}
+
+.popup-chat-loading {
+	position: absolute;
+	top: 8px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: none;
+	align-items: center;
+	justify-content: center;
+	background: var(--surface-color, var(--secondary-color));
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	padding: 6px 10px;
+	z-index: 2;
+}
+
+.popup-chat-loading[style*="display: "] {
+	display: inline-flex;
+}
+
+/* ========================================================================== */
+/* Resize handle — minimal corner grip, mirrors Telegram's lacquered look. */
+/* ========================================================================== */
+.popup-chat-resize {
+	position: absolute;
+	right: 2px;
+	bottom: 2px;
+	width: 10px;
+	height: 10px;
+	cursor: nwse-resize;
+	background:
+		linear-gradient(135deg, transparent 60%, var(--text-muted-color) 60% 70%, transparent 70% 80%, var(--text-muted-color) 80% 90%, transparent 90%);
+	opacity: 0.45;
+	border-bottom-right-radius: 12px;
+	transition: opacity var(--transition-fast);
+}
+
+.popup-chat-resize:hover {
+	opacity: 0.85;
+}
+
+/* ========================================================================== */
+/* Long-press visual feedback on the dialog row that triggered the popup.   */
+/* Matches the active-state indicator without overriding it.                  */
+/* ========================================================================== */
+.dialog-item.long-press-fired {
+	background: rgba(var(--accent-rgb), 0.08);
+	transition: background 0.15s ease-out;
+}
+
+/* ========================================================================== */
+/* Reactions inside the popup are read-only — chips render with the same    */
+/* shape but a muted, non-interactive treatment so the affordance reads as   */
+/* "disabled" rather than "tappable".                                         */
+/* ========================================================================== */
+.popup-chat .reaction-chip,
+.popup-chat .reaction-chip[disabled] {
+	cursor: default;
+	opacity: 0.65;
+	pointer-events: none;
+	filter: saturate(0.65);
+}
+
+.popup-chat .reaction-chip:hover {
+	background: inherit;
+}
+
+/* The hover quick-reaction trigger is owned by the main chat (it           */
+/* mounts inside `#messages-container`); guard the popup against any        */
+/* stray instance leaking in via the global emoji/reaction styles.          */
+.popup-chat .quick-reaction-trigger {
+	display: none !important;
+}
+
+/* ========================================================================== */
+/* Adaptive bubbles — the popup can shrink down to ~320 px wide. The main  */
+/* chat uses fixed pixel widths (`30rem` cap on the bubble, `30rem` width   */
+/* on `.image-gallery`, sized galleries pinned to `--gallery-w`). Override  */
+/* those to soft caps relative to the popup's available width so every     */
+/* message — text, gallery, sticker, voice, document — stays fully visible. */
+/* ========================================================================== */
+.popup-chat .messages-list,
+.popup-chat .popup-chat-messages {
+	padding-inline: 12px;
+}
+
+.popup-chat .message-bubble {
+	max-width: 100%;
+}
+
+.popup-chat .message-bubble.has-sized-media {
+	width: min(calc(var(--gallery-w) * 1px), 100%);
+}
+
+.popup-chat .image-gallery {
+	width: 100%;
+	max-width: 100%;
+}
+
+.popup-chat .image-gallery.layout-1.sized {
+	width: min(calc(var(--gallery-w) * 1px), 100%);
+}
+
+/* Gallery tiles can be taller than the popup body when the bubble fills    */
+/* the column — clamp via the bubble width rather than the viewport.        */
+.popup-chat .image-gallery.layout-1 .image-gallery-item {
+	max-height: 320px;
+}
+
+/* Single-shot media (voice / video-round / sticker / file card) — let the */
+/* bubble shrink and let the body wrap inline.                              */
+.popup-chat voice-message,
+.popup-chat audio-message,
+.popup-chat video-round,
+.popup-chat .sticker-message,
+.popup-chat file-card {
+	max-width: 100%;
+}
+
+.popup-chat .message-bubble.round-only .message-body video-round {
+	max-width: 100%;
+}
+
+/* ========================================================================== */
+/* Voice-message — adapt the rail to the available bubble width.            */
+/*                                                                            */
+/* The reference player reserves a fixed 240 px container so the rail        */
+/* looks identical across breakpoints. Inside the popup the bubble can       */
+/* be much narrower than 240 px, so we let the container flex with its      */
+/* parent and let `popup-chat.js` repaint the SVG bars at a bar count        */
+/* matching the actual `clientWidth`. CSS only handles the box model;        */
+/* the bar count is JS's responsibility (mirrors how Telegram Web does it). */
+/* ========================================================================== */
+.popup-chat voice-message {
+	min-width: 0;
+	max-width: 100%;
+	width: 100%;
+}
+
+.popup-chat .voice-message-top {
+	width: 100%;
+	min-width: 0;
+}
+
+.popup-chat .voice-message-content {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.popup-chat .audio-waveform-container {
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+}
+
+/* Background and fake waveform layers fill the container. The fake's      */
+/* width is JS-driven (`width: <progress>%`) — this rule sets the layout */
+/* baseline only and never wins over the inline style.                      */
+.popup-chat .audio-waveform-background {
+	width: 100%;
+}
+
+/* SVG bars are painted at their natural pixel width by `paintBars` so      */
+/* the fake clip's `width: <progress>%` reveal still works correctly. We   */
+/* explicitly do NOT force the SVG to 100% width here — that would squash  */
+/* the bars instead of clipping them, breaking the progress indicator.     */
+.popup-chat .audio-waveform-bars {
+	max-width: none;
+}
+
+/* The audio-time chip below the rail keeps its natural width so the        */
+/* duration label never wraps into a second line on narrow popups.          */
+.popup-chat voice-message .audio-time {
+	flex-shrink: 0;
+}
+
+/* Message-meta chip on media-only bubbles can clip with very narrow       */
+/* widths — give it room to wrap without breaking the absolute positioning. */
+.popup-chat .message-bubble.media-only .message-body {
+	max-width: 100%;
+}
+
+/* Sender header / forwarded header / reply preview — wrap instead of      */
+/* eliding mid-word so narrow popup widths still expose the author label.  */
+.popup-chat .message-header,
+.popup-chat .message-forwarded {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	word-break: break-word;
+}
+
+/* Match the main chat's tighter avatar column on narrow viewports so      */
+/* group bubbles stay inside the popup body.                                */
+.popup-chat .bubbles-group.has-avatar {
+	padding-left: 40px;
+}
+
+.popup-chat .bubbles-group-avatar-container,
+.popup-chat .bubbles-group-avatar {
+	width: 32px;
+	height: 32px;
+}
+
+/* ========================================================================== */
+/* Mobile — fall back to a near-full-screen sheet so the popup stays usable  */
+/* when the dialogs list and chat area share a single column.                 */
+/* ========================================================================== */
+@media (max-width: 768px) {
+	.popup-chat {
+		width: 94vw !important;
+		height: 80vh !important;
+		left: 3vw !important;
+		top: 10vh !important;
+	}
+
+	.popup-chat-resize {
+		display: none;
+	}
+}

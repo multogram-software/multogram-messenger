@@ -1,0 +1,1970 @@
+/* Messenger - Media (Photos, Videos, Audio, Stickers, Galleries) */
+
+/* ========================================================================== */
+/* Emoji Support                                                              */
+/* ========================================================================== */
+.emoji-item {
+	background: none;
+	border: none;
+	font-size: 1.5em;
+	padding: 8px;
+	cursor: pointer;
+	border-radius: var(--border-radius-small);
+	transition: background-color var(--transition-fast);
+}
+
+.emoji-item:hover {
+	background: rgba(var(--white-rgb), 0.1);
+}
+
+/* ========================================================================== */
+/* Media Cards - Styles for media content (photos, videos, documents, etc.) */
+/* ========================================================================== */
+.media-card {
+	position: relative;
+	background: var(--surface-gradient), var(--secondary-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--border-radius);
+	overflow: hidden;
+	transition: var(--transition-web);
+	cursor: pointer;
+}
+
+.media-card:hover {
+	border-color: var(--accent-color);
+	box-shadow: var(--focus-ring);
+}
+
+.media-card.loading {
+	opacity: 0.7;
+	pointer-events: none;
+}
+
+.media-card.error {
+	border-color: var(--error-color);
+	background: rgba(var(--error-rgb), 0.05);
+}
+
+.media-preview {
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	background: var(--surface-color);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.media-placeholder {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 2;
+	transition: opacity var(--transition-normal);
+	background: transparent;
+	/* `!important` overrides the global `.messages-list *` rule that
+	   forces `pointer-events: auto` on every descendant — without it
+	   the placeholder swallows clicks meant for the loaded image
+	   beneath. The button child re-enables clicks for itself. */
+	pointer-events: none !important;
+}
+
+.media-placeholder>.media-load-btn {
+	pointer-events: auto !important;
+}
+
+.image-gallery-item.loaded .media-placeholder {
+	opacity: 0;
+	visibility: hidden;
+}
+
+/* Small type badge pinned to the top-right corner. Doubles as a
+   subtle hint of "what's underneath" without competing with the
+   centred load button. Auto-hides once the tile finishes loading. */
+.media-icon {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	width: 22px;
+	height: 22px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 50%;
+	background: rgba(var(--black-rgb), 0.42);
+	color: rgba(var(--white-rgb), 0.92);
+	z-index: 3;
+	/* See note on `.media-placeholder` — the global
+	   `.messages-list *` rule forces `pointer-events: auto`. */
+	pointer-events: none !important;
+	-webkit-backdrop-filter: blur(6px);
+	backdrop-filter: blur(6px);
+	transition: opacity var(--transition-fast);
+}
+
+.media-icon svg {
+	display: block;
+}
+
+.image-gallery-item.loading .media-icon,
+.image-gallery-item.loaded .media-icon {
+	opacity: 0;
+}
+
+.media-info {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
+
+.media-title {
+	font-size: var(--font-size-base);
+	font-weight: 500;
+	color: var(--text-color);
+	margin-bottom: 4px;
+}
+
+.media-subtitle {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+}
+
+.media-download-btn {
+	position: absolute;
+	bottom: 12px;
+	right: 12px;
+	background: var(--brand-gradient);
+	color: white;
+	border: none;
+	border-radius: var(--border-radius-small);
+	padding: 8px 12px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+	cursor: pointer;
+	transition: all var(--transition-fast);
+	z-index: 2;
+}
+
+.media-download-btn:hover {
+	background: var(--accent-hover-color);
+	transform: translateY(-1px);
+}
+
+.media-download-btn:active {
+	transform: translateY(0);
+}
+
+/* Photo Cards */
+.photo-card {
+	min-height: 270px;
+	max-width: 480px;
+}
+
+.photo-card .media-preview {
+	background: linear-gradient(135deg, var(--surface-color) 0%, var(--secondary-color) 100%);
+}
+
+.photo-card .media-icon {
+	color: var(--accent-color);
+}
+
+/* Video Cards */
+.video-card {
+	min-height: 200px;
+	max-width: 400px;
+}
+
+.video-card .media-preview {
+	background: linear-gradient(135deg, var(--surface-color) 0%, var(--secondary-color) 100%);
+}
+
+.video-card .media-icon {
+	color: var(--error-color);
+}
+
+/* Document Cards */
+.document-card {
+	margin: 8px 12px;
+	background: var(--surface-gradient), var(--surface-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--border-radius);
+	transition: var(--transition-web);
+	cursor: pointer;
+}
+
+.document-card:hover {
+	border-color: var(--accent-color);
+	background: var(--surface-gradient-hover), var(--surface-color);
+	box-shadow: var(--focus-ring);
+}
+
+.document-content {
+	display: flex;
+	align-items: center;
+	padding: 16px;
+	gap: 12px;
+	position: relative;
+}
+
+.document-icon {
+	flex-shrink: 0;
+	width: 40px;
+	height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--surface-alt-color);
+	border-radius: var(--border-radius-small);
+	font-size: 24px;
+}
+
+.document-info {
+	flex: 1;
+	min-width: 0;
+}
+
+.document-name {
+	font-weight: 500;
+	color: var(--text-color);
+	margin-bottom: 4px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--font-size-base);
+}
+
+.document-meta {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.document-download {
+	flex-shrink: 0;
+	width: 36px;
+	height: 36px;
+	background: var(--brand-gradient);
+	color: white;
+	border: none;
+	border-radius: var(--border-radius-small);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: all var(--transition-fast);
+}
+
+.document-download:hover {
+	background: var(--accent-hover-color);
+	transform: scale(1.05);
+}
+
+.document-download:active {
+	transform: scale(0.95);
+}
+
+.document-download.loading {
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+/* ==========================================================================
+   Inline media players (voice / audio / video-note)
+   ----------------------------------------------------------------------------
+   Each player lives directly inside the bubble body. They share the same
+   accent play button, error / loading affordances and gap rhythm so the
+   chat surface feels consistent regardless of which media type lands.
+     - voice-message  → 5-bit waveform rail, time line below.
+     - audio-message  → title + performer card with progress line + time.
+     - video-round    → circular MP4 player with a wrapping progress ring.
+   ========================================================================== */
+
+/* Shared accent play / pause button */
+.audio-toggle {
+	width: 44px;
+	height: 44px;
+	flex-shrink: 0;
+	border: none;
+	border-radius: 50%;
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: transform var(--transition-fast), background var(--transition-fast),
+		box-shadow var(--transition-fast);
+	box-shadow: 0 2px 8px rgba(var(--accent-rgb), 0.28);
+	padding: 0;
+	position: relative;
+	overflow: hidden;
+}
+
+.audio-toggle:hover {
+	background: var(--accent-hover-color);
+	transform: scale(1.05);
+}
+
+.audio-toggle:active {
+	transform: scale(0.96);
+}
+
+.audio-toggle:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.35);
+}
+
+.message-bubble.outgoing .audio-toggle {
+	background: rgba(var(--white-rgb), 0.22);
+	color: rgb(var(--white-rgb));
+	box-shadow: none;
+}
+
+.message-bubble.outgoing .audio-toggle:hover {
+	background: rgba(var(--white-rgb), 0.32);
+}
+
+/* Subtle ripple on click — pure CSS, matches the reference design. */
+.audio-toggle::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 0;
+	height: 0;
+	background: rgba(var(--white-rgb), 0.3);
+	border-radius: 50%;
+	transform: translate(-50%, -50%);
+	transition: width 0.6s, height 0.6s;
+	pointer-events: none;
+}
+
+.audio-toggle:active::after {
+	width: 80px;
+	height: 80px;
+}
+
+/* Play / pause glyphs are painted via `::before` on `.audio-play-icon`
+   with two SVG data-URIs. Toggling the parent `.is-playing` class
+   swaps which icon is shown — no DOM replacement, no font flash. */
+.audio-play-icon {
+	position: relative;
+	width: 22px;
+	height: 22px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+	transition: transform 0.25s ease;
+}
+
+.audio-play-icon::before {
+	content: '';
+	width: 22px;
+	height: 22px;
+	background-repeat: no-repeat;
+	background-size: 100% 100%;
+	background-position: center;
+	transition: opacity 0.18s ease;
+}
+
+/* Default (paused) — rounded triangular play glyph. */
+voice-message:not(.is-playing) .audio-play-icon::before,
+audio-message:not(.is-playing) .audio-play-icon::before {
+	background-image: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M16.6582 9.28638C18.098 10.1862 18.8178 10.6361 19.0647 11.2122C19.2803 11.7152 19.2803 12.2847 19.0647 12.7878C18.8178 13.3638 18.098 13.8137 16.6582 14.7136L9.896 18.94C8.29805 19.9387 7.49907 20.4381 6.83973 20.385C6.26501 20.3388 5.73818 20.0469 5.3944 19.584C5 19.053 5 18.1108 5 16.2264V7.77357C5 5.88919 5 4.94701 5.3944 4.41598C5.73818 3.9531 6.26501 3.66111 6.83973 3.6149C7.49907 3.5619 8.29805 4.06126 9.896 5.05998L16.6582 9.28638Z" fill="white" stroke="white" stroke-width="1.4" stroke-linejoin="round"/></svg>');
+}
+
+/* Playing state — two rounded vertical bars. */
+voice-message.is-playing .audio-play-icon::before,
+audio-message.is-playing .audio-play-icon::before {
+	background-image: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M8 5V19M16 5V19" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+}
+
+/* Bounce animation on click. The JS adds `.icon-transform` for ~320ms;
+   the same keyframe drives voice / audio toggles consistently. */
+.audio-play-icon.icon-transform {
+	animation: iconMorphPlay 0.3s ease-in-out;
+}
+
+@keyframes iconMorphPlay {
+	0%   { transform: scale(1);    opacity: 1;   }
+	25%  { transform: scale(0.85); opacity: 0.7; }
+	50%  { transform: scale(1.12); opacity: 0.6; }
+	75%  { transform: scale(0.95); opacity: 0.9; }
+	100% { transform: scale(1);    opacity: 1;   }
+}
+
+/* ==========================================================================
+   Voice message — waveform rail player
+
+   The rail uses FIXED-PIXEL bars (3px wide, 2px gap, 48 bars total
+   → 238px natural SVG width). The `.audio-waveform-background` shows
+   the full rail; `.audio-waveform-fake` is a same-size overlay with
+   `overflow: hidden` and a JS-driven width — the SVG inside stays at
+   its natural width and gets visually clipped to the progress
+   percentage, so the bars themselves are never stretched or
+   re-rendered as playback advances.
+   ========================================================================== */
+voice-message {
+	display: flex;
+	flex-direction: column;
+	min-width: 300px;
+	max-width: 360px;
+	margin: 4px 0;
+}
+
+.voice-message-top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.voice-message-content {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.audio-waveform-container {
+	position: relative;
+	height: 32px;
+	width: 240px;
+	max-width: 240px;
+	cursor: pointer;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.audio-waveform-container:hover {
+	cursor: grab;
+}
+
+.audio-waveform-container.dragging {
+	cursor: grabbing;
+}
+
+.audio-waveform {
+	position: absolute;
+	top: 0;
+	left: 0;
+	height: 100%;
+}
+
+.audio-waveform-background {
+	z-index: 1;
+	width: 100%;
+}
+
+/* The fake's width is driven by JS — `width: <progress>%`. The SVG
+   inside keeps its natural 238px width (set via `width` attribute
+   from `paintBars`), so as the fake's box shrinks, only the leading
+   portion of the bars stays visible. */
+.audio-waveform-fake {
+	z-index: 2;
+	overflow: hidden;
+	width: 0;
+	transition: width 0.12s ease-out;
+}
+
+/* During playback the width is repainted on every animation frame
+   from the rAF ticker, so the CSS transition would only add lag and
+   resampling stutter. The transition stays for seek / drag end /
+   reset paths where JS writes a single discrete value. */
+voice-message.is-playing .audio-waveform-fake,
+.audio-waveform-container.dragging .audio-waveform-fake {
+	transition: none;
+}
+
+/* SVG renders at its natural width (set via `width` attribute by
+   `paintBars`). No `width: 100%` here — that would re-introduce the
+   stretch bug because the fake's narrow box would squeeze the bars. */
+.audio-waveform-bars {
+	display: block;
+	height: 100%;
+}
+
+.audio-waveform-background .audio-waveform-bars rect {
+	fill: rgba(var(--white-rgb), 0.4);
+	transition: fill 0.2s ease;
+}
+
+.audio-waveform-fake .audio-waveform-bars rect {
+	fill: var(--accent-color);
+	transition: fill 0.2s ease;
+}
+
+voice-message:hover .audio-waveform-background .audio-waveform-bars rect {
+	fill: rgba(var(--white-rgb), 0.6);
+}
+
+.message-bubble.outgoing .audio-waveform-background .audio-waveform-bars rect {
+	fill: rgba(var(--white-rgb), 0.5);
+}
+
+.message-bubble.outgoing .audio-waveform-fake .audio-waveform-bars rect {
+	fill: rgb(var(--white-rgb));
+}
+
+/* Light theme — the bubble background is lighter so darker bars read
+   better than the white-tinted defaults. */
+[data-theme='light'] .audio-waveform-background .audio-waveform-bars rect {
+	fill: rgba(var(--black-rgb), 0.32);
+}
+
+voice-message .audio-time {
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted-color);
+	margin-top: 4px;
+	letter-spacing: 0.01em;
+	transition: color 0.2s ease;
+}
+
+voice-message.is-playing .audio-time {
+	color: var(--accent-color);
+}
+
+.message-bubble.outgoing voice-message .audio-time,
+.message-bubble.outgoing voice-message.is-playing .audio-time {
+	color: rgba(var(--white-rgb), 0.85);
+}
+
+/* ==========================================================================
+   Audio (music) card
+   ========================================================================== */
+audio-message {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 280px;
+	max-width: 360px;
+	margin: 4px 0;
+}
+
+audio-message .audio-toggle {
+	width: 46px;
+	height: 46px;
+}
+
+.audio-card-content {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+
+.audio-card-content .audio-card-title {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--text-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	line-height: 1.2;
+}
+
+.audio-card-content .audio-card-performer {
+	font-size: 12px;
+	color: var(--text-muted-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	line-height: 1.2;
+}
+
+.message-bubble.outgoing .audio-card-content .audio-card-title {
+	color: rgb(var(--white-rgb));
+}
+
+.message-bubble.outgoing .audio-card-content .audio-card-performer {
+	color: rgba(var(--white-rgb), 0.82);
+}
+
+.audio-progress {
+	position: relative;
+	height: 14px;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	margin-top: 2px;
+}
+
+.audio-progress-track,
+.audio-progress-fill {
+	position: absolute;
+	left: 0;
+	top: 50%;
+	height: 3px;
+	transform: translateY(-50%);
+	border-radius: var(--radius-pill);
+	pointer-events: none;
+}
+
+.audio-progress-track {
+	right: 0;
+	background: rgba(var(--white-rgb), 0.22);
+}
+
+.message-bubble.outgoing .audio-progress-track {
+	background: rgba(var(--white-rgb), 0.32);
+}
+
+[data-theme='light'] .audio-progress-track {
+	background: rgba(var(--black-rgb), 0.16);
+}
+
+.audio-progress-fill {
+	width: 0;
+	background: var(--brand-gradient-line);
+	transition: width 0.12s linear;
+}
+
+/* See `voice-message.is-playing .audio-waveform-fake` above for why
+   the transition is dropped while the rAF ticker is driving width. */
+audio-message.is-playing .audio-progress-fill {
+	transition: none;
+}
+
+.audio-progress:hover .audio-progress-track,
+.audio-progress:hover .audio-progress-fill {
+	height: 5px;
+}
+
+.message-bubble.outgoing .audio-progress-fill {
+	background: rgb(var(--white-rgb));
+}
+
+.audio-card-time {
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted-color);
+	display: inline-flex;
+	gap: 4px;
+	margin-top: 2px;
+	letter-spacing: 0.02em;
+}
+
+.audio-card-time-sep {
+	opacity: 0.55;
+}
+
+audio-message.is-playing .audio-card-time-current {
+	color: var(--accent-color);
+}
+
+.message-bubble.outgoing .audio-card-time,
+.message-bubble.outgoing audio-message.is-playing .audio-card-time-current {
+	color: rgba(var(--white-rgb), 0.82);
+}
+
+/* ==========================================================================
+   File card (document attachments)
+   --------------------------------------------------------------------------
+   Telegram-style row with a circular accent action button on the left and
+   filename / size · type metadata on the right. Multi-document albums
+   stack several `<file-card>` siblings inside one bubble body — the row
+   margin handles the gap and each card carries its own `data-media-*`
+   attributes so `MediaCache` resolves them independently.
+   ========================================================================== */
+file-card {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 240px;
+	max-width: 360px;
+	margin: 4px 0;
+	padding: 8px 10px;
+	border-radius: var(--radius);
+	background: rgba(var(--accent-rgb), var(--surface-fill));
+	border: 1px solid var(--surface-border-color);
+	cursor: pointer;
+	transition: background var(--transition-fast), transform var(--transition-fast),
+		border-color var(--transition-fast);
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+file-card:hover {
+	background: rgba(var(--accent-rgb), var(--surface-fill-hover));
+	border-color: var(--surface-border-color-hover);
+}
+
+file-card:active {
+	transform: scale(0.99);
+}
+
+.message-bubble.outgoing file-card {
+	background: rgba(var(--white-rgb), 0.14);
+}
+
+.message-bubble.outgoing file-card:hover {
+	background: rgba(var(--white-rgb), 0.2);
+}
+
+[data-theme='light'] file-card {
+	background: rgba(var(--black-rgb), 0.05);
+}
+
+[data-theme='light'] file-card:hover {
+	background: rgba(var(--black-rgb), 0.08);
+}
+
+[data-theme='light'] .message-bubble.outgoing file-card {
+	background: rgba(var(--white-rgb), 0.18);
+}
+
+[data-theme='light'] .message-bubble.outgoing file-card:hover {
+	background: rgba(var(--white-rgb), 0.26);
+}
+
+.file-card-action {
+	position: relative;
+	flex-shrink: 0;
+	width: 46px;
+	height: 46px;
+	border-radius: 50%;
+	border: none;
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	cursor: pointer;
+	pointer-events: none;
+	transition: filter var(--transition-fast), background var(--transition-fast);
+}
+
+file-card:hover .file-card-action {
+	filter: brightness(1.06);
+}
+
+.file-card-icon-glyph {
+	position: absolute;
+	inset: 0;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+file-card.is-idle .file-card-icon-download,
+file-card.is-loading .file-card-icon-spinner,
+file-card.is-done .file-card-icon-done,
+file-card.is-error .file-card-icon-error {
+	display: inline-flex;
+}
+
+/* The spinner glyph itself is just the flex centring slot (inherited
+   from `.file-card-icon-glyph`); the visible ring is a child element
+   so the spin animation tracks the geometric centre of the 46px
+   button instead of pinning to its top-left corner. */
+.file-card-spinner-ring {
+	width: 22px;
+	height: 22px;
+	border: 2px solid rgba(var(--white-rgb), 0.32);
+	border-top-color: rgb(var(--white-rgb));
+	border-radius: 50%;
+	animation: media-spin 0.85s linear infinite;
+	box-sizing: border-box;
+}
+
+file-card.is-error .file-card-action {
+	background: var(--error-color, #e15554);
+}
+
+.file-card-content {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.file-card-title {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--text-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	line-height: 1.2;
+}
+
+.file-card-meta {
+	font-size: 12px;
+	color: var(--text-muted-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	line-height: 1.2;
+	letter-spacing: 0.02em;
+}
+
+.message-bubble.outgoing .file-card-title {
+	color: rgb(var(--white-rgb));
+}
+
+.message-bubble.outgoing .file-card-meta {
+	color: rgba(var(--white-rgb), 0.82);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.file-card-spinner-ring {
+		animation: none;
+		border-top-color: rgba(var(--white-rgb), 0.6);
+	}
+}
+
+/* ==========================================================================
+   GIF badge — pinned on the gallery tile so the user can still
+   distinguish an animated GIF from a still photo at a glance.
+   ========================================================================== */
+.image-gallery-item .gif-overlay {
+	display: flex !important;
+	align-items: flex-start;
+	justify-content: flex-start;
+	pointer-events: none;
+	transform: none !important;
+	padding: 8px;
+	opacity: 1 !important;
+}
+
+.image-gallery-item .gif-overlay .gif-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+}
+
+/* Sticker Cards */
+.sticker-card {
+	background: transparent;
+	border: none;
+	max-width: 150px;
+	max-height: 128px;
+	margin: 4px 0;
+}
+
+.sticker-card:hover {
+	transform: scale(1.02);
+}
+
+.sticker-image {
+	width: 100%;
+	height: auto;
+	display: block;
+	border-radius: var(--border-radius-small);
+}
+
+/* Image Gallery */
+/* ==========================================================================
+   Adaptive media gallery — Telegram-style mosaic
+   ----------------------------------------------------------------------------
+   `layout-N` is set on `.image-gallery` from JS (N = 1..10) and selects a
+   predefined grid that matches Telegram's default album shapes for every
+   valid album size (10 is Telegram's per-message cap). Counts above 10
+   fall through to `.layout-many` which uses a 3-column auto-flow grid.
+   Aspect ratios are baked in so empty placeholders reserve the correct
+   space before any image has loaded.
+
+   Counts 7..10 use a 12-column micro-grid so the rows can split as 4|3,
+   4|4, 3|3|3 and 4|3|3 respectively without per-item width math.
+   ========================================================================== */
+.image-gallery {
+	display: grid;
+	gap: 2px;
+	overflow: hidden;
+	background: var(--surface-color);
+	/* Multi-item album baseline width. The bubble parent is sized by
+	   `fit-content`, so `width: 100%` alone collapses the grid to zero
+	   (the `1fr` tracks need an anchor). Pinning the gallery to a
+	   Telegram-style album width breaks the cycle: the bubble inherits
+	   this as its natural width, `max-width: 100%` shrinks it on narrow
+	   viewports, and the single-media `.layout-1.sized` override below
+	   substitutes the photo's own pixel dimensions. */
+	width: 30rem;
+	max-width: 100%;
+}
+
+/* Round the top corners of the gallery only when it sits flush with the
+   top of the bubble (no header/reply above it). The bubble itself has
+   `overflow: hidden`, so flush bottom corners are handled there. */
+.message-bubble>.image-gallery:first-child {
+	border-top-left-radius: 12px;
+	border-top-right-radius: 12px;
+}
+
+.image-gallery.layout-1 {
+	grid-template-columns: 1fr;
+	aspect-ratio: auto;
+}
+
+.image-gallery.layout-1 .image-gallery-item {
+	max-height: 420px;
+	min-height: 220px;
+}
+
+/* Single-media bubbles get sized from the source's natural aspect
+   ratio (set by JS as unitless `--gallery-w` / `--gallery-h`). The
+   bubble wraps to this width since `.message-bubble` has no
+   min-width — so a tiny image stays tiny instead of being
+   force-scaled to 220 px, and a wide panorama bleeds out to the
+   480 px max. `aspect-ratio` requires a unitless ratio so the JS
+   ships the values bare; `calc(* 1px)` reattaches the unit for the
+   width property. The `sized` class overrides the legacy
+   `min-height: 220px` rule above. */
+.image-gallery.layout-1.sized {
+	width: calc(var(--gallery-w) * 1px);
+	max-width: 100%;
+	aspect-ratio: var(--gallery-w) / var(--gallery-h);
+}
+
+.image-gallery.layout-1.sized .image-gallery-item {
+	max-height: none;
+	min-height: 0;
+	height: 100%;
+	width: 100%;
+}
+
+.image-gallery.layout-2 {
+	grid-template-columns: 1fr 1fr;
+	aspect-ratio: 2 / 1;
+}
+
+.image-gallery.layout-3 {
+	grid-template-columns: 2fr 1fr;
+	grid-template-rows: 1fr 1fr;
+	grid-template-areas: "img1 img2" "img1 img3";
+	aspect-ratio: 3 / 2;
+}
+
+.image-gallery.layout-3 .image-gallery-item:nth-child(1) {
+	grid-area: img1;
+}
+
+.image-gallery.layout-3 .image-gallery-item:nth-child(2) {
+	grid-area: img2;
+}
+
+.image-gallery.layout-3 .image-gallery-item:nth-child(3) {
+	grid-area: img3;
+}
+
+.image-gallery.layout-4 {
+	grid-template-columns: 1fr 1fr 1fr;
+	grid-template-rows: 2fr 1fr;
+	grid-template-areas: "img1 img1 img1" "img2 img3 img4";
+	aspect-ratio: 3 / 2;
+}
+
+.image-gallery.layout-4 .image-gallery-item:nth-child(1) {
+	grid-area: img1;
+}
+
+.image-gallery.layout-4 .image-gallery-item:nth-child(2) {
+	grid-area: img2;
+}
+
+.image-gallery.layout-4 .image-gallery-item:nth-child(3) {
+	grid-area: img3;
+}
+
+.image-gallery.layout-4 .image-gallery-item:nth-child(4) {
+	grid-area: img4;
+}
+
+.image-gallery.layout-5 {
+	grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr;
+	grid-template-rows: 1fr 1fr;
+	grid-template-areas: "img1 img1 img1 img2 img2 img2" "img3 img3 img4 img4 img5 img5";
+	aspect-ratio: 3 / 2;
+}
+
+.image-gallery.layout-5 .image-gallery-item:nth-child(1) {
+	grid-area: img1;
+}
+
+.image-gallery.layout-5 .image-gallery-item:nth-child(2) {
+	grid-area: img2;
+}
+
+.image-gallery.layout-5 .image-gallery-item:nth-child(3) {
+	grid-area: img3;
+}
+
+.image-gallery.layout-5 .image-gallery-item:nth-child(4) {
+	grid-area: img4;
+}
+
+.image-gallery.layout-5 .image-gallery-item:nth-child(5) {
+	grid-area: img5;
+}
+
+.image-gallery.layout-6 {
+	grid-template-columns: repeat(6, 1fr);
+	grid-template-rows: 1fr 1fr;
+	grid-template-areas: "img1 img1 img1 img2 img2 img2" "img3 img3 img4 img4 img5 img5";
+	aspect-ratio: 3 / 2;
+}
+
+.image-gallery.layout-6 .image-gallery-item:nth-child(1) {
+	grid-area: img1;
+}
+
+.image-gallery.layout-6 .image-gallery-item:nth-child(2) {
+	grid-area: img2;
+}
+
+.image-gallery.layout-6 .image-gallery-item:nth-child(3) {
+	grid-area: img3;
+}
+
+.image-gallery.layout-6 .image-gallery-item:nth-child(4) {
+	grid-area: img4;
+}
+
+.image-gallery.layout-6 .image-gallery-item:nth-child(5) {
+	grid-area: img5;
+}
+
+.image-gallery.layout-6 .image-gallery-item:nth-child(6) {
+	grid-area: img6;
+	grid-column: span 6;
+	aspect-ratio: 6 / 1;
+}
+
+/* 7 items — 4 (top) + 3 (bottom). 12-column micro-grid splits each
+   row into evenly-spaced tiles (top = 4×3, bottom = 3×4). */
+.image-gallery.layout-7 {
+	grid-template-columns: repeat(12, 1fr);
+	grid-template-rows: 1fr 1fr;
+	grid-template-areas:
+		"i1 i1 i1 i2 i2 i2 i3 i3 i3 i4 i4 i4"
+		"i5 i5 i5 i5 i6 i6 i6 i6 i7 i7 i7 i7";
+	aspect-ratio: 3 / 2;
+}
+
+.image-gallery.layout-7 .image-gallery-item:nth-child(1) { grid-area: i1; }
+.image-gallery.layout-7 .image-gallery-item:nth-child(2) { grid-area: i2; }
+.image-gallery.layout-7 .image-gallery-item:nth-child(3) { grid-area: i3; }
+.image-gallery.layout-7 .image-gallery-item:nth-child(4) { grid-area: i4; }
+.image-gallery.layout-7 .image-gallery-item:nth-child(5) { grid-area: i5; }
+.image-gallery.layout-7 .image-gallery-item:nth-child(6) { grid-area: i6; }
+.image-gallery.layout-7 .image-gallery-item:nth-child(7) { grid-area: i7; }
+
+/* 8 items — two even rows of 4. */
+.image-gallery.layout-8 {
+	grid-template-columns: repeat(4, 1fr);
+	grid-template-rows: 1fr 1fr;
+	aspect-ratio: 2 / 1;
+}
+
+/* 9 items — uniform 3×3 grid. */
+.image-gallery.layout-9 {
+	grid-template-columns: repeat(3, 1fr);
+	grid-template-rows: repeat(3, 1fr);
+	aspect-ratio: 1 / 1;
+}
+
+/* 10 items — 4 (top) + 3 (middle) + 3 (bottom). Same 12-column trick
+   as `layout-7` extended to three rows. Square gallery so each row
+   keeps a reasonable height regardless of bubble width. */
+.image-gallery.layout-10 {
+	grid-template-columns: repeat(12, 1fr);
+	grid-template-rows: repeat(3, 1fr);
+	grid-template-areas:
+		"i1 i1 i1 i2 i2 i2 i3 i3 i3 i4 i4 i4"
+		"i5 i5 i5 i5 i6 i6 i6 i6 i7 i7 i7 i7"
+		"i8 i8 i8 i8 i9 i9 i9 i9 i10 i10 i10 i10";
+	aspect-ratio: 1 / 1;
+}
+
+.image-gallery.layout-10 .image-gallery-item:nth-child(1) { grid-area: i1; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(2) { grid-area: i2; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(3) { grid-area: i3; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(4) { grid-area: i4; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(5) { grid-area: i5; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(6) { grid-area: i6; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(7) { grid-area: i7; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(8) { grid-area: i8; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(9) { grid-area: i9; }
+.image-gallery.layout-10 .image-gallery-item:nth-child(10) { grid-area: i10; }
+
+.image-gallery.layout-many {
+	grid-template-columns: repeat(3, 1fr);
+	grid-auto-rows: 1fr;
+}
+
+.image-gallery.layout-many .image-gallery-item {
+	aspect-ratio: 1 / 1;
+}
+
+.image-gallery-item {
+	position: relative;
+	/* Soft gradient as the empty-state backdrop. When `inline_thumb_hex`
+	   is available the `.inline-thumb` `<img>` paints over this; if it
+	   isn't (older messages, missing thumbnail) the gradient still
+	   reads as an intentional placeholder rather than a flat panel. */
+	background:
+		linear-gradient(135deg,
+			rgba(var(--white-rgb), 0.05) 0%,
+			rgba(var(--black-rgb), 0.18) 100%),
+		var(--surface-color);
+	overflow: hidden;
+	cursor: pointer;
+	transition: filter var(--transition-fast);
+	min-width: 0;
+	min-height: 0;
+}
+
+.image-gallery-item:hover {
+	filter: brightness(0.94);
+}
+
+.image-gallery-item img,
+.image-gallery-item video {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	transition: opacity var(--transition-normal);
+}
+
+.media-overlay {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	z-index: 3;
+	pointer-events: none;
+}
+
+/* Centred play indicator for video / video-round / gif tiles.
+   Visible only after the tile finishes downloading — before that
+   the load button and the shimmer overlay own the centre. The pill
+   itself is non-interactive (clicks pass through to the tile, which
+   opens the lightbox). The fade-in / scale-up makes the appearance
+   feel intentional rather than abrupt. */
+.image-gallery-item .video-overlay,
+.image-gallery-item .video-round-overlay,
+.image-gallery-item .gif-overlay {
+	display: flex;
+	opacity: 0;
+	transform: scale(0.92);
+	transition: opacity 220ms ease-out, transform 220ms cubic-bezier(0.2, 0.7, 0.3, 1);
+	pointer-events: none;
+}
+
+.image-gallery-item.loaded .video-overlay,
+.image-gallery-item.loaded .video-round-overlay,
+.image-gallery-item.loaded .gif-overlay {
+	opacity: 1;
+	transform: scale(1);
+}
+
+.image-gallery-item .video-overlay .play-button,
+.image-gallery-item .video-round-overlay .play-button,
+.image-gallery-item .gif-overlay .play-button {
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	background: rgba(var(--glass-rgb), 0.55);
+	border: 1.5px solid rgba(var(--white-rgb), 0.22);
+	color: rgb(var(--white-rgb));
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-shadow: 0 6px 20px rgba(var(--black-rgb), 0.35);
+	-webkit-backdrop-filter: blur(14px) saturate(140%);
+	backdrop-filter: blur(14px) saturate(140%);
+	transition: transform 180ms cubic-bezier(0.2, 0.7, 0.3, 1), background 180ms ease, border-color 180ms ease;
+}
+
+/* Subtle lift on hover — the parent's `pointer-events: none` keeps
+   clicks routed to the tile, but the cursor passes over the pill
+   visually so we still want a state change. */
+.image-gallery-item.loaded:hover .video-overlay .play-button,
+.image-gallery-item.loaded:hover .video-round-overlay .play-button,
+.image-gallery-item.loaded:hover .gif-overlay .play-button {
+	background: rgba(var(--glass-rgb), 0.72);
+	border-color: rgba(var(--white-rgb), 0.32);
+	transform: scale(1.06);
+}
+
+.image-gallery-item .play-button .media-play-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	/* Optical centring — the play triangle's visual mass sits
+	   slightly left of its bounding box, so we nudge it right by 2 px
+	   to land on the geometric centre of the circle. */
+	margin-left: 2px;
+}
+
+.image-gallery-item .play-button .media-play-icon svg {
+	width: 26px;
+	height: 26px;
+	display: block;
+	filter: drop-shadow(0 1px 2px rgba(var(--black-rgb), 0.35));
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.image-gallery-item .video-overlay,
+	.image-gallery-item .video-round-overlay,
+	.image-gallery-item .gif-overlay {
+		transition: opacity 120ms ease;
+		transform: none;
+	}
+	.image-gallery-item.loaded .video-overlay,
+	.image-gallery-item.loaded .video-round-overlay,
+	.image-gallery-item.loaded .gif-overlay {
+		transform: none;
+	}
+}
+
+/* ==========================================================================
+   Video note (round message) — inline circular player.
+   The element is square; `media-video` fills it via `object-fit: cover`.
+   The progress-ring SVG sits on top, stroke-dashoffset driven by rAF
+   in `VideoRound._startRingLoop` for buttery-smooth painting.
+   ========================================================================== */
+/* The bounding box stays square so absolutely-positioned children
+   (video-time chip, retry overlay) render anywhere on the rect
+   without being clipped by the circular shape. The video itself
+   wears the `border-radius: 50%` so the visible playback area is
+   the circle, while the chip can float over the bottom-left corner
+   without being eaten by `overflow: hidden`. */
+video-round {
+	position: relative;
+	display: block;
+	width: 220px;
+	height: 220px;
+	background: transparent;
+	cursor: pointer;
+	margin: 4px 0;
+	flex-shrink: 0;
+}
+
+video-round .media-video,
+video-round .playback-video-slot {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	background: rgb(var(--black-rgb));
+	border-radius: 50%;
+	box-shadow: 0 4px 16px rgba(var(--black-rgb), 0.32);
+	z-index: 0;
+}
+
+/* While the global PlaybackController hosts the live `<video>` for
+   this round, the inline placeholder is dead weight — hide it so the
+   controller's element owns the round visually. The placeholder
+   stays in the DOM for layout fallbacks (e.g. controller missing)
+   but never paints. */
+video-round.is-playback-bound .media-video {
+	display: none;
+}
+
+/* Placeholder thumb — paints the Telegram-supplied stripped JPEG
+   (`inline_thumb_hex`) instantly so the round never shows the bare
+   black `<video>` background. Once the viewport-driven preview
+   round-trip settles, the `<img>` swaps to a sharper preview JPEG
+   and the parent gains `.preview-loaded` which lifts the blur. The
+   moment the real `<video>` element starts producing frames the
+   parent gains `.video-loaded`, fading the placeholder out — same
+   blur-then-sharpen-then-swap pattern `MediaLoaderUI` uses for
+   gallery tiles. The `scale(1.05)` hides the blurred edge that
+   would otherwise bleed past the circular clip.
+
+   `clip-path: circle(50%)` is what keeps the blur halo *inside*
+   the round. `filter: blur()` extends past the element bounds and
+   `border-radius` does not clip filter output, so without the
+   clip-path the blur would smear visibly onto the surrounding
+   bubble (reading as an external box-shadow / glow). `clip-path`
+   clips the post-filter visual, leaving the result identical to
+   an `overflow: hidden` ancestor — but applied per-element, so
+   sibling overlays (`video-time` at z:3, `.quick-reaction-trigger`
+   at z:5) that are deliberately allowed to bleed past the circle
+   remain fully visible. The drop-shadow stays on `.media-video`
+   beneath; the thumb has none so the clip-path has nothing of its
+   own to swallow. */
+video-round .video-round-thumb {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	border-radius: 50%;
+	z-index: 1;
+	pointer-events: none;
+	filter: blur(14px);
+	transform: scale(1.05);
+	transition: opacity 220ms ease-out, filter 220ms ease-out, transform 220ms ease-out;
+	background: rgb(var(--black-rgb));
+	clip-path: circle(50%);
+}
+
+/* `<img>` with no `src` paints a 1x1 transparent box that would
+   otherwise sit at full opacity over the video and hide it. The
+   `[src=""]` selector keeps the box invisible until the JS
+   pipeline has actual bytes to show. */
+video-round .video-round-thumb:not([src]),
+video-round .video-round-thumb[src=""] {
+	opacity: 0;
+}
+
+video-round.preview-loaded .video-round-thumb {
+	filter: none;
+	transform: scale(1);
+}
+
+video-round.video-loaded .video-round-thumb {
+	opacity: 0;
+}
+
+/* Progress ring — SVG covers the full circle, rotated so 12 o'clock
+   is the start. The track circle is the soft background ring; the
+   active circle is the accent stroke that grows clockwise. */
+/* Progress ring — single translucent stroke positioned 3px outside
+   the video circle (matches the reference design). The visible
+   stroked portion grows clockwise as `stroke-dashoffset` decreases;
+   `stroke-opacity` on the `<circle>` keeps it soft so the ring
+   complements the video instead of competing with it.
+   `stroke-dashoffset` is driven by a rAF loop on the JS side (see
+   `VideoRound._startSmoothRing`) — that paints at display refresh
+   rate even when native `timeupdate` is throttled to 4Hz, so no CSS
+   transition is needed (and would only fight the per-frame writes). */
+video-round .progress-ring {
+	position: absolute;
+	top: -3px;
+	left: -3px;
+	width: calc(100% + 6px);
+	height: calc(100% + 6px);
+	pointer-events: none;
+	transform: rotate(-90deg);
+	z-index: 2;
+}
+
+video-round .progress-ring-circle {
+	transition: none;
+	stroke-linecap: round;
+}
+
+/* Video-time chip — bottom-left of the circle, glassy pill matching
+   the visual language used by the rest of the chat surface. */
+video-round .video-time {
+	position: absolute;
+	bottom: 4px;
+	left: 4px;
+	padding: 3px 9px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	font-size: 11px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	-webkit-backdrop-filter: blur(6px);
+	backdrop-filter: blur(6px);
+	pointer-events: none;
+	z-index: 3;
+	letter-spacing: 0.02em;
+}
+
+/* Centred play button — fades out the moment playback starts so the
+   video has the user's full attention. */
+video-round .video-round-play-btn {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	border: 1.5px solid rgba(var(--white-rgb), 0.22);
+	background: rgba(var(--glass-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	-webkit-backdrop-filter: blur(14px) saturate(140%);
+	backdrop-filter: blur(14px) saturate(140%);
+	box-shadow: 0 6px 20px rgba(var(--black-rgb), 0.35);
+	opacity: 1;
+	transition: opacity 180ms ease, transform 180ms ease, background 180ms ease;
+	z-index: 4;
+	padding: 0;
+}
+
+video-round.is-playing .video-round-play-btn {
+	opacity: 0;
+	transform: translate(-50%, -50%) scale(0.7);
+	pointer-events: none;
+}
+
+video-round:hover .video-round-play-btn {
+	background: rgba(var(--glass-rgb), 0.72);
+	transform: translate(-50%, -50%) scale(1.04);
+}
+
+video-round.is-playing:hover .video-round-play-btn {
+	transform: translate(-50%, -50%) scale(0.85);
+	opacity: 0;
+}
+
+/* Loading state paints a circular bg fill while we wait for the
+   first MP4 frame — the video element itself is empty at that point,
+   so without an explicit `<video>`-shaped placeholder the round would
+   look like a missing element. */
+video-round.loading .media-video {
+	background: var(--surface-color);
+}
+
+video-round.loading .video-round-play-btn {
+	opacity: 0;
+}
+
+video-round.loading::after {
+	content: '';
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 36px;
+	height: 36px;
+	margin: -18px 0 0 -18px;
+	border-radius: 50%;
+	border: 3px solid rgba(var(--white-rgb), 0.22);
+	border-top-color: rgb(var(--white-rgb));
+	animation: media-spin 0.9s linear infinite;
+	z-index: 5;
+}
+
+/* Error overlay inside the round — preserves the circular shape
+   even though the parent has no overflow clip (the video-time chip
+   needs to escape that clip). */
+video-round .media-error-overlay {
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background: rgba(var(--glass-rgb), 0.55);
+	z-index: 6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	video-round.loading::after {
+		animation: none;
+	}
+}
+
+/* Lightbox GIF — autoplay container without the controls strip. */
+.media-viewer .video-container.video-container-gif video {
+	max-width: min(96vw, 1100px);
+	max-height: 88vh;
+	display: block;
+}
+
+.media-viewer .video-container.video-container-gif .video-controls,
+.media-viewer .video-container.video-container-gif .center-play-btn,
+.media-viewer .video-container.video-container-gif .video-buffer-spinner {
+	display: none !important;
+}
+
+/* ==========================================================================
+   Media load button + shimmer
+   ----------------------------------------------------------------------------
+   The load button is a circular accent pill rendered over the centre of an
+   unloaded media tile. It reuses `var(--accent-color)` and shows the SVG
+   download glyph (or a spinner / retry glyph in transient states). While a
+   download is in flight, `.media-shimmer` sweeps a translucent gradient
+   over the tile to give a tactile loading cue.
+   ========================================================================== */
+.media-load-btn,
+.voice-load-btn,
+.round-video-load-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 48px;
+	min-height: 48px;
+	padding: 0 16px;
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	border: 1px solid rgba(var(--white-rgb), 0.1);
+	border-radius: var(--radius-pill);
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+	cursor: pointer;
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+	transition: transform var(--transition-fast), background var(--transition-fast),
+		border-color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.media-load-btn .media-load-icon,
+.voice-load-btn .media-load-icon,
+.round-video-load-btn .media-load-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.media-load-btn .media-load-size {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.01em;
+	opacity: 0.94;
+}
+
+.media-load-btn:hover,
+.voice-load-btn:hover,
+.round-video-load-btn:hover {
+	background: rgba(var(--black-rgb), 0.7);
+	border-color: rgba(var(--white-rgb), 0.18);
+}
+
+.media-load-btn:active,
+.voice-load-btn:active,
+.round-video-load-btn:active {
+	transform: scale(0.96);
+}
+
+.media-load-btn:disabled {
+	cursor: progress;
+}
+
+.media-load-btn.loading,
+.voice-load-btn.loading,
+.round-video-load-btn.loading {
+	background: rgba(var(--black-rgb), 0.55);
+	border-color: rgba(var(--white-rgb), 0.1);
+	transform: none;
+}
+
+.media-load-btn.error {
+	background: rgba(var(--avatar-red-rgb), 0.85);
+	border-color: rgba(var(--white-rgb), 0.18);
+}
+
+.media-load-icon.spin {
+	animation: media-spin 0.9s linear infinite;
+	transform-origin: center;
+}
+
+@keyframes media-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* Inline thumb — Telegram ships a stripped JPEG (`inline_thumb_hex`)
+   that we paint instantly so the tile never looks empty while the
+   real download is in flight. Sits at z:0, behind the load button
+   and shimmer overlay; the loader fades it out once the full image
+   is attached. The blur disguises the low resolution. */
+.image-gallery-item .inline-thumb {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	z-index: 0;
+	pointer-events: none !important;
+	filter: blur(14px);
+	transform: scale(1.05);
+	transition: opacity 220ms ease-out;
+}
+
+.image-gallery-item.loaded .inline-thumb {
+	opacity: 0;
+}
+
+/* Letterbox cells keep the stripped-JPEG thumb visible as a blurred
+   backdrop — same trick the official Telegram client uses for
+   panoramas / extreme portraits. The contained image floats in the
+   middle while the blur fills the surrounding margins, so the source
+   never looks stretched and the bubble still reads as a solid block
+   instead of a black-bar letterbox. */
+.image-gallery-item.letterbox.loaded .inline-thumb {
+	opacity: 1;
+}
+
+/* Loaded media swap-in. `gallery-image` / `gallery-video` are
+   produced by the loader; the `.media-image` / `.media-video`
+   selectors above already cover the legacy code path. */
+.image-gallery-item .gallery-image,
+.image-gallery-item .gallery-video {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+	background: var(--surface-color);
+	transition: opacity var(--transition-normal);
+	z-index: 1;
+}
+
+.image-gallery-item.letterbox .gallery-image,
+.image-gallery-item.letterbox .gallery-video {
+	object-fit: contain;
+	background: transparent;
+}
+
+/* Shimmer overlay — sits above any already-decoded thumb so the
+   sweep is visible even when the download resolves instantly. The
+   JS holds `.loading` for at least one full pass.
+
+   The band itself is rendered by the `::after` pseudo-element and
+   driven by a `transform: translateX()` animation. Keeping the
+   motion on `transform` (not `background-position`) means the
+   compositor handles every frame on the GPU — no jitter, no
+   subpixel twitching, and the sweep scales perfectly across every
+   tile size from a 60px album frame to a full-bleed photo card.
+   The colours pull from theme tokens so the shimmer adapts to
+   dark / light without hard-coded greys.
+
+   `pointer-events` uses `!important` because the global
+   `.messages-list * { pointer-events: auto }` rule would otherwise
+   make this z:4 overlay swallow every click before it reaches the
+   load button beneath. */
+.media-shimmer {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	pointer-events: none !important;
+	opacity: 0;
+	overflow: hidden;
+	background-color: var(--shimmer-base);
+	transition: opacity 240ms ease-out;
+}
+
+.media-shimmer::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 60%;
+	/* Soft horizontal glint — symmetric falloff so the leading and
+	   trailing edges fade into the base, no hard band edge. */
+	background: linear-gradient(
+		90deg,
+		transparent 0%,
+		var(--shimmer-highlight) 50%,
+		transparent 100%
+	);
+	transform: translateX(-100%);
+	will-change: transform;
+}
+
+.image-gallery-item.loading .media-shimmer {
+	opacity: 1;
+}
+
+.image-gallery-item.loading .media-shimmer::after {
+	animation: media-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Left → right sweep. The band is 60% of the tile wide; starting
+   at translateX(-100%) parks it just off the left edge (right edge
+   touches `left: 0`), and translateX(200%) parks it just off the
+   right edge (left edge touches `right: 0`). Same range covers any
+   tile width because both anchor and translate are percentages of
+   the band itself. */
+@keyframes media-shimmer {
+	0% {
+		transform: translateX(-100%);
+	}
+	100% {
+		transform: translateX(200%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.image-gallery-item.loading .media-shimmer::after {
+		animation: none;
+	}
+	.image-gallery-item.loading .media-shimmer {
+		opacity: 0.6;
+	}
+}
+
+/* Media Error State */
+/* Slot for the failure strip a media item shows when it cannot render.
+   The strip itself is a `Banner` (css/states.css); this only reserves
+   the row inside the media container and keeps it from touching the
+   container's edges. */
+.media-error {
+	display: block;
+	width: 100%;
+	padding: 8px;
+}
+
+/* ==========================================================================
+   Optimistic-send (pending) states.
+   Used while the local upload is in flight (`message.pending`) or while
+   we're waiting for the server-side `updateNewMessage` echo to replace
+   the temp bubble with the real message (`message.awaiting_media`).
+
+   Gallery tiles render the canvas-derived first-frame JPEG as the
+   `inline-thumb` and overlay a centred spinner. Non-gallery media
+   (voice / audio / video-note / document) substitute a flat block with
+   the file name + spinner. The bubble is dimmed so the user reads the
+   message as "sending" without the in-flight state being startling.
+   ========================================================================== */
+.image-gallery-item.pending {
+	cursor: default;
+}
+
+.image-gallery-item.pending .inline-thumb {
+	/* The canvas thumb is 80×80 — gently blurred on stretch so the
+	   tile reads as a preview and not a pixelated frame. */
+	filter: blur(6px) saturate(110%);
+	transform: scale(1.04);
+	opacity: 0.92;
+}
+
+.image-gallery-item.pending .media-placeholder {
+	background: rgba(var(--black-rgb), 0.18);
+}
+
+.image-gallery-item.pending .media-overlay {
+	display: none !important;
+}
+
+/* Centred ring spinner used both inside pending gallery tiles and in
+   the non-gallery placeholder block (voice / audio / video-note /
+   document). The ring is a 32 px circle with a transparent top
+   segment that rotates indefinitely. */
+.media-pending-spinner {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	border: 2.5px solid rgba(var(--white-rgb), 0.25);
+	border-top-color: rgba(var(--white-rgb), 0.95);
+	animation: media-pending-spin 0.9s linear infinite;
+	pointer-events: none !important;
+	z-index: 4;
+}
+
+.media-placeholder > .media-pending-spinner {
+	pointer-events: none !important;
+}
+
+@keyframes media-pending-spin {
+	to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.media-pending-spinner {
+		animation: none;
+		border-top-color: rgba(var(--white-rgb), 0.6);
+	}
+}
+
+/* Non-gallery pending placeholder — voice / audio / video-note /
+   document. Sits inside the bubble body with a spinner + file name. */
+.media-pending {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	border-radius: var(--border-radius-small, 10px);
+	background: rgba(var(--accent-rgb), var(--surface-fill));
+	border: 1px solid var(--surface-border-color);
+	min-width: 220px;
+	max-width: 320px;
+	margin: 4px 0;
+}
+
+.media-pending .media-pending-spinner {
+	flex-shrink: 0;
+	width: 28px;
+	height: 28px;
+	border-color: rgba(var(--white-rgb), 0.22);
+	border-top-color: var(--accent-color, rgba(var(--white-rgb), 0.95));
+}
+
+.media-pending-info {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	flex: 1;
+}
+
+.media-pending-title {
+	font-size: var(--font-size-sm, 13px);
+	font-weight: 500;
+	color: var(--text-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.media-pending-sub {
+	font-size: var(--font-size-xs, 12px);
+	color: var(--text-muted-color);
+}
+
+/* Pending round video — mirrors the loaded `<video-round>` layout
+   (blurred thumb backdrop, idle progress ring, time chip, centred
+   play glyph) and overlays a spinner so the in-flight upload reads
+   as "almost done". The block is replaced by the real
+   `<video-round>` once the server-side echo lands.
+   The accent-tinted halo softens the "still uploading" beat and
+   fades to none as the bubble graduates through `is-pending` →
+   `awaiting-media` → delivered. */
+.media-pending-video_note {
+	display: block;
+	position: relative;
+	width: 220px;
+	height: 220px;
+	max-width: 220px;
+	min-width: 220px;
+	padding: 0;
+	border-radius: 50%;
+	background: transparent;
+	margin: 4px 0;
+	flex-shrink: 0;
+	overflow: visible;
+	box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0);
+	transition: box-shadow 320ms ease-out;
+}
+
+.message-bubble.is-pending .media-pending-video_note {
+	box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.22),
+		0 8px 28px rgba(var(--black-rgb), 0.28);
+}
+
+.message-bubble.awaiting-media .media-pending-video_note {
+	box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.12),
+		0 4px 14px rgba(var(--black-rgb), 0.18);
+}
+
+.media-pending-video_note .video-round-thumb {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 50%;
+	z-index: 1;
+	pointer-events: none;
+	filter: blur(14px);
+	transform: scale(1.05);
+	background: rgb(var(--black-rgb));
+	clip-path: circle(50%);
+}
+
+.media-pending-video_note .video-round-thumb:not([src]),
+.media-pending-video_note .video-round-thumb[src=""] {
+	background: rgba(var(--black-rgb), 0.55);
+}
+
+.media-pending-video_note .progress-ring {
+	position: absolute;
+	top: -3px;
+	left: -3px;
+	width: calc(100% + 6px);
+	height: calc(100% + 6px);
+	pointer-events: none;
+	transform: rotate(-90deg);
+	z-index: 2;
+}
+
+.media-pending-video_note .progress-ring-circle {
+	stroke-linecap: round;
+}
+
+.media-pending-video_note .video-time {
+	position: absolute;
+	bottom: 4px;
+	left: 4px;
+	padding: 3px 9px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--black-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	font-size: 11px;
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
+	-webkit-backdrop-filter: blur(6px);
+	backdrop-filter: blur(6px);
+	pointer-events: none;
+	z-index: 3;
+	letter-spacing: 0.02em;
+}
+
+.media-pending-video_note .video-round-play-btn {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	border: 1.5px solid rgba(var(--white-rgb), 0.22);
+	background: rgba(var(--glass-rgb), 0.55);
+	color: rgb(var(--white-rgb));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	-webkit-backdrop-filter: blur(14px) saturate(140%);
+	backdrop-filter: blur(14px) saturate(140%);
+	box-shadow: 0 6px 20px rgba(var(--black-rgb), 0.35);
+	opacity: 0.55;
+	z-index: 4;
+	pointer-events: none;
+}
+
+.media-pending-video_note .media-pending-spinner {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 44px;
+	height: 44px;
+	margin: -22px 0 0 -22px;
+	border-color: rgba(var(--white-rgb), 0.28);
+	border-top-color: rgb(var(--white-rgb));
+	z-index: 5;
+}
+
+/* Bubble-level dim for the in-flight upload window. Reverted as soon
+   as the RPC ack lands and the bubble switches to `awaiting-media`. */
+.message-bubble.is-pending .image-gallery-item:not(.pending) {
+	opacity: 0.92;
+}
+
+.message-bubble.is-pending .message-text {
+	opacity: 0.88;
+}
+
+.message-bubble.awaiting-media .image-gallery-item.pending .media-pending-spinner {
+	/* Send succeeded — keep the preview but tone the spinner down so
+	   the user perceives the upload as done while we wait for the
+	   server-side echo to swap real media in. */
+	opacity: 0.55;
+}

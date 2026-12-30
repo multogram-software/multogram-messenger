@@ -1,0 +1,916 @@
+/* Messenger - States (Loading, Placeholder states, Context-menu) */
+
+/* ========================================================================== */
+/* Loading and Animation States - Styles for transitions and loading */
+/* ========================================================================== */
+.loading {
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+.fade-in {
+	animation: fadeIn var(--transition-normal);
+}
+
+.fade-out {
+	animation: fadeOut var(--transition-normal);
+}
+
+@keyframes fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes fadeOut {
+	from {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	to {
+		opacity: 0;
+		transform: translateY(-10px);
+	}
+}
+
+.loading-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 60px 20px;
+	text-align: center;
+	color: var(--text-muted-color);
+	min-height: 200px;
+}
+
+/* Full-panel shimmer skeleton for the dialog list. Lives as an
+   absolutely-positioned sibling of `.dialogs-list` inside
+   `.dialogs-container` and stretches edge-to-edge so the panel is
+   completely covered while the first page of dialogs is in flight.
+   The shimmer sweep is a single GPU-only `translateX` on a pseudo-
+   element overlay — no `background-position` writes per frame, no
+   layout, no paint, so it stays smooth on low-end devices. */
+.dialogs-loading-state {
+	position: absolute;
+	inset: 0;
+	background: transparent;
+	z-index: 20;
+	opacity: 0;
+	overflow: hidden;
+	pointer-events: all;
+	transition: opacity 200ms ease-out;
+	contain: strict;
+}
+
+.dialogs-loading-state.visible {
+	opacity: 1;
+}
+
+.dialogs-skeleton {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 8px 8px 12px;
+}
+
+.dialog-skeleton {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	min-height: 66px;
+	border-radius: var(--radius);
+	background: rgba(var(--accent-rgb), var(--surface-tint));
+	flex-shrink: 0;
+}
+
+.dialog-skeleton-avatar {
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background: var(--shimmer-base);
+	flex-shrink: 0;
+}
+
+.dialog-skeleton-body {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.dialog-skeleton-line {
+	display: block;
+	height: 10px;
+	border-radius: var(--radius-pill);
+	background: var(--shimmer-base);
+}
+
+.dialog-skeleton-line-title {
+	width: 42%;
+}
+
+.dialog-skeleton-line-preview {
+	width: 78%;
+}
+
+.dialog-skeleton:nth-child(2n) .dialog-skeleton-line-title { width: 36%; }
+.dialog-skeleton:nth-child(3n) .dialog-skeleton-line-title { width: 50%; }
+.dialog-skeleton:nth-child(2n) .dialog-skeleton-line-preview { width: 64%; }
+.dialog-skeleton:nth-child(3n) .dialog-skeleton-line-preview { width: 88%; }
+
+/* Single sweep across the whole panel — one compositor-only layer,
+   no per-row animation work. The `translateX` covers the gradient
+   from off-screen-left to off-screen-right and pauses briefly at
+   each edge so the cycle reads as a deliberate pulse instead of a
+   never-ending crawl. `will-change` keeps the layer promoted. */
+.dialogs-loading-state::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		90deg,
+		transparent 0%,
+		var(--shimmer-highlight) 50%,
+		transparent 100%
+	);
+	transform: translateX(-100%);
+	animation: dialogs-shimmer-sweep 1.8s linear infinite;
+	pointer-events: none;
+	will-change: transform;
+}
+
+@keyframes dialogs-shimmer-sweep {
+	0%, 8%   { transform: translateX(-100%); }
+	92%, 100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dialogs-loading-state::after {
+		animation: none;
+		opacity: 0.6;
+		transform: translateX(0);
+	}
+}
+
+.loading-spinner {
+	width: 32px;
+	height: 32px;
+	border: 3px solid rgba(var(--accent-rgb), var(--surface-fill));
+	border-top: 3px solid var(--accent-color);
+	border-radius: 50%;
+	animation: spin 1s linear infinite;
+	margin-bottom: 16px;
+}
+
+.loading-text {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+	font-weight: 500;
+}
+
+.loading-more-indicator {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 16px;
+	text-align: center;
+	color: var(--text-muted-color);
+	border-bottom: var(--hairline);
+	background: transparent;
+	margin-bottom: 8px;
+}
+
+.loading-more-indicator .loading-spinner {
+	width: 20px;
+	height: 20px;
+	border: 2px solid rgba(var(--accent-rgb), var(--surface-fill));
+	border-top: 2px solid var(--accent-color);
+	margin-bottom: 8px;
+}
+
+.loading-indicator,
+.dialogs-loading-indicator {
+	position: absolute;
+	top: 10px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--hairline-color);
+	box-shadow: var(--shadow-small);
+	color: var(--text-color);
+	padding: 8px 16px;
+	border-radius: var(--radius-pill);
+	z-index: 10;
+	font-size: var(--font-size-sm);
+	pointer-events: none;
+}
+
+.spinner {
+	width: 16px;
+	height: 16px;
+	border: 2px solid var(--accent-color);
+	border-top: 2px solid transparent;
+	border-radius: 50%;
+	animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+	0% {
+		transform: rotate(0deg);
+	}
+
+	100% {
+		transform: rotate(360deg);
+	}
+}
+
+/* ========================================================================== */
+/* State View - Placeholder states (error / warning / info / empty)            */
+/* ========================================================================== */
+/*
+   One layout for every "this region has nothing to show" moment, rendered
+   by `StateView` (js/ui/components/state-view.js).
+
+   The tone is carried by a single local token, `--feedback-tone-rgb`: the
+   medallion tint, its rim and its glow all derive from it, so a variant
+   is one declaration rather than a parallel rule set. Everything else —
+   type scale, actions, disclosure — stays identical across variants, which
+   is what keeps a failure and an empty list reading as the same UI rather
+   than two unrelated screens.
+
+   Deliberately NOT a coloured card: a tinted panel with a red border makes
+   a routine timeout look like data loss. The signal lives in the medallion
+   and the wording; the surface stays as quiet as the panel behind it.
+*/
+.state-view {
+	--feedback-tone-rgb: var(--accent-rgb);
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	padding: 40px 20px;
+	min-height: 220px;
+	/* Every host is a flex column (dialogs list, message list, preview
+	   body); auto margins absorb the free space so the state sits in the
+	   optical centre instead of hugging the top edge. */
+	margin: auto;
+	opacity: 0;
+	transform: translateY(6px);
+	transition:
+		opacity var(--dur-slow) var(--ease-out),
+		transform var(--dur-slow) var(--ease-out);
+}
+
+.state-view-visible {
+	opacity: 1;
+	transform: none;
+}
+
+.state-view-error {
+	--feedback-tone-rgb: var(--error-rgb);
+}
+
+.state-view-warning {
+	--feedback-tone-rgb: var(--warning-rgb);
+}
+
+/* `info` and `empty` stay on the brand accent — nothing has gone wrong,
+   so nothing should read as a status colour. */
+.state-view-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	max-width: 320px;
+	text-align: center;
+}
+
+/* ── Medallion ─────────────────────────────────────────────────────────── */
+.state-view-figure {
+	display: grid;
+	place-items: center;
+	width: 56px;
+	height: 56px;
+	margin-bottom: 2px;
+	border-radius: 50%;
+	color: rgb(var(--feedback-tone-rgb));
+	background:
+		radial-gradient(circle at 50% 28%,
+			rgba(var(--feedback-tone-rgb), 0.20) 0%,
+			rgba(var(--feedback-tone-rgb), 0.07) 100%);
+	border: 1px solid rgba(var(--feedback-tone-rgb), 0.24);
+	box-shadow:
+		0 10px 26px -14px rgba(var(--feedback-tone-rgb), 0.65),
+		var(--glass-sheen);
+}
+
+.state-view-figure > svg {
+	display: block;
+	width: 26px;
+	height: 26px;
+}
+
+/* An empty result is not a status — the glyph drops to the muted text
+   colour so only genuine error / warning states carry a hue. */
+.state-view-empty .state-view-figure {
+	color: var(--text-muted-color);
+}
+
+/* ── Copy ──────────────────────────────────────────────────────────────── */
+.state-view-title {
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--text-color);
+	text-wrap: balance;
+}
+
+.state-view-description {
+	font-size: var(--font-size-sm);
+	line-height: 1.5;
+	color: var(--text-muted-color);
+	max-width: 280px;
+	text-wrap: pretty;
+}
+
+/* ── Shared parts ───────────────────────────────────────── */
+/*
+   The action row and the technical disclosure are rendered by
+   `FeedbackParts` and shared with `Banner`, so their base styling lives
+   in the Feedback parts section below. Only the alignment a centred,
+   full-width state needs is set here.
+*/
+.state-view .feedback-actions {
+	justify-content: center;
+	margin-top: 6px;
+}
+
+.state-view .feedback-details {
+	align-items: center;
+	margin-top: 4px;
+}
+
+/* ── Layout modifiers ──────────────────────────────────────────────────── */
+/* `compact` — narrow hosts (popup chat preview, side panels). */
+.state-view-compact {
+	padding: 24px 16px;
+	min-height: 140px;
+}
+
+.state-view-compact .state-view-card {
+	gap: 8px;
+	max-width: 260px;
+}
+
+.state-view-compact .state-view-figure {
+	width: 44px;
+	height: 44px;
+}
+
+.state-view-compact .state-view-figure > svg {
+	width: 21px;
+	height: 21px;
+}
+
+.state-view-compact .state-view-title {
+	font-size: var(--font-size-base);
+}
+
+/* `overlay` — the host keeps its own content (a virtualised list, a media
+   surface) and the state floats centred above it. Pointer events pass
+   through everywhere except the card itself, so the underlying scroll
+   position stays reachable. */
+.state-view-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 6;
+	/* `inset` already resolves the box — auto margins would make an
+	   absolutely positioned element shrink to fit instead. */
+	margin: 0;
+	padding: 24px;
+	pointer-events: none;
+}
+
+.state-view-overlay .state-view-card {
+	pointer-events: auto;
+}
+
+/* Phones / narrow drawers: the medallion and the vertical rhythm shrink so
+   the state still fits above the fold next to an on-screen keyboard. */
+@media (max-width: 480px) {
+	.state-view {
+		padding: 28px 16px;
+		min-height: 180px;
+	}
+
+	.state-view-figure {
+		width: 50px;
+		height: 50px;
+	}
+
+	.state-view-figure > svg {
+		width: 23px;
+		height: 23px;
+	}
+
+	.state-view .feedback-actions {
+		width: 100%;
+	}
+
+	.state-view .feedback-action {
+		flex: 1 1 auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.state-view,
+	.banner,
+	.feedback-details-body,
+	.feedback-details-chevron > svg,
+	.feedback-action {
+		transition: none;
+		animation: none;
+	}
+
+	.state-view,
+	.banner {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* ========================================================================== */
+/* Feedback parts - shared by StateView, Banner and any future surface        */
+/* ========================================================================== */
+/*
+   The action row and the technical disclosure are the same UI element
+   wherever a failure surfaces, so they carry one class set
+   (`feedback-*`) rendered by `js/ui/components/feedback-parts.js`. Host
+   surfaces override density and alignment only — never the anatomy —
+   which is what keeps a retry button in a form banner recognisably the
+   same control as the one in a full-panel state.
+*/
+
+/* ── Actions ───────────────────────────────────────────────────────────── */
+.feedback-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.feedback-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	padding: 9px 18px;
+	border: 1px solid transparent;
+	border-radius: var(--radius-pill);
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	line-height: 1;
+	cursor: pointer;
+	transition:
+		background var(--transition-fast),
+		border-color var(--transition-fast),
+		box-shadow var(--transition-fast),
+		transform var(--transition-fast);
+}
+
+.feedback-action:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring-strong);
+}
+
+/* The primary action stays on the brand ramp even inside an error state:
+   retrying is a neutral, encouraged step, and a red button would read as
+   destructive. */
+.feedback-action-primary {
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	box-shadow: var(--glow-sm);
+}
+
+.feedback-action-primary:hover {
+	background: var(--brand-gradient-hover);
+	transform: translateY(-1px);
+	box-shadow: var(--glow);
+}
+
+.feedback-action-primary:active {
+	transform: translateY(0);
+	box-shadow: var(--glow-sm);
+}
+
+.feedback-action-secondary {
+	background: rgba(var(--accent-rgb), var(--surface-fill));
+	border-color: var(--hairline-color);
+	color: var(--text-color);
+}
+
+.feedback-action-secondary:hover {
+	background: rgba(var(--accent-rgb), var(--surface-fill-hover));
+	border-color: var(--surface-border-color-hover);
+}
+
+.feedback-action-icon {
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.feedback-action-icon > svg {
+	display: block;
+	width: 15px;
+	height: 15px;
+}
+
+/* ── Technical disclosure ──────────────────────────────────────────────── */
+/*
+   Protocol text ("Request timeout: get_dialogs") is noise for the person
+   reading the panel and the only useful thing for the person debugging
+   it. It is therefore collapsed by default, one click away, and copyable
+   — instead of being printed under the headline where it competes with
+   the sentence that actually explains the situation.
+*/
+.feedback-details {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+}
+
+.feedback-details-toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 4px 8px;
+	background: none;
+	border: none;
+	border-radius: var(--radius-sm);
+	color: var(--text-muted-color);
+	font-family: inherit;
+	font-size: var(--font-size-xs);
+	font-weight: 500;
+	cursor: pointer;
+	transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.feedback-details-toggle:hover {
+	color: var(--text-color);
+	background: rgba(var(--accent-rgb), var(--surface-tint));
+}
+
+.feedback-details-toggle:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.feedback-details-chevron {
+	display: inline-flex;
+}
+
+.feedback-details-chevron > svg {
+	display: block;
+	width: 12px;
+	height: 12px;
+	transition: transform var(--transition-fast);
+}
+
+.feedback-details-open .feedback-details-chevron > svg {
+	transform: rotate(90deg);
+}
+
+.feedback-details-body {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	width: 100%;
+	padding: 10px 10px 10px 12px;
+	background: var(--field-bg);
+	border: 1px solid var(--hairline-color);
+	border-radius: var(--radius-sm);
+	box-shadow: var(--field-inset);
+	animation: feedback-details-reveal var(--dur) var(--ease-out);
+}
+
+.feedback-details-content {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+	flex: 1;
+	min-width: 0;
+}
+
+/* The stable code is the one line worth quoting in a bug report, so it
+   is pinned above the raw text as a chip rather than buried inside it. */
+.feedback-details-code {
+	padding: 2px 7px;
+	border-radius: var(--radius-sm);
+	background: rgba(var(--feedback-tone-rgb, var(--accent-rgb)), 0.14);
+	color: rgb(var(--feedback-tone-rgb, var(--accent-rgb)));
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	word-break: break-all;
+}
+
+.feedback-details-text {
+	width: 100%;
+	max-height: 132px;
+	overflow-y: auto;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: var(--font-size-xs);
+	line-height: 1.55;
+	color: var(--text-muted-color);
+	text-align: left;
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.feedback-details-copy {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 26px;
+	height: 26px;
+	background: none;
+	border: none;
+	border-radius: var(--radius-sm);
+	color: var(--text-muted-color);
+	cursor: pointer;
+	transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.feedback-details-copy:hover {
+	color: var(--text-color);
+	background: rgba(var(--accent-rgb), var(--surface-fill));
+}
+
+.feedback-details-copy:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.feedback-details-copy > svg {
+	display: block;
+	width: 14px;
+	height: 14px;
+}
+
+@keyframes feedback-details-reveal {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* ========================================================================== */
+/* Banner - inline status strip                                               */
+/* ========================================================================== */
+/*
+   Rendered by `Banner` (js/ui/components/banner.js) into a slot that
+   already exists in the markup: a form's error row, the launcher header,
+   a panel that failed to refresh while stale content is still readable.
+
+   Unlike `StateView` a banner *is* a tinted surface. It annotates
+   content the user can still see and act on, so it has to separate
+   itself from that content — whereas a state view already owns the whole
+   region and would only look alarmist with a coloured panel behind it.
+   The tint stays low-contrast: enough to read as a distinct band, not
+   enough to shout.
+*/
+.banner {
+	--feedback-tone-rgb: var(--accent-rgb);
+
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	width: 100%;
+	padding: 11px 12px;
+	border: 1px solid rgba(var(--feedback-tone-rgb), 0.28);
+	border-radius: var(--radius);
+	background:
+		linear-gradient(180deg,
+			rgba(var(--feedback-tone-rgb), 0.13) 0%,
+			rgba(var(--feedback-tone-rgb), 0.07) 100%);
+	opacity: 0;
+	transform: translateY(-4px);
+	transition:
+		opacity var(--dur) var(--ease-out),
+		transform var(--dur) var(--ease-out);
+}
+
+.banner-visible {
+	opacity: 1;
+	transform: none;
+}
+
+.banner-error   { --feedback-tone-rgb: var(--error-rgb); }
+.banner-warning { --feedback-tone-rgb: var(--warning-rgb); }
+.banner-success { --feedback-tone-rgb: var(--success-rgb); }
+/* `info` keeps the brand accent inherited from the base rule. */
+
+.banner-icon {
+	display: inline-flex;
+	flex-shrink: 0;
+	margin-top: 1px;
+	color: rgb(var(--feedback-tone-rgb));
+}
+
+.banner-icon > svg {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+
+.banner-body {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	flex: 1;
+	min-width: 0;
+	text-align: left;
+}
+
+.banner-title {
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--text-color);
+}
+
+.banner-description {
+	font-size: var(--font-size-sm);
+	line-height: 1.45;
+	color: var(--text-muted-color);
+	text-wrap: pretty;
+}
+
+/* A banner given only an explanation leads with it, so that line takes
+   the headline's weight instead of reading as a stray caption. */
+.banner-body > .banner-description:first-child {
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+/* The disclosure and the actions sit tighter here than in a state view:
+   a banner shares its row with the content it annotates. */
+.banner .feedback-actions {
+	margin-top: 7px;
+}
+
+.banner .feedback-action {
+	padding: 6px 14px;
+	font-size: var(--font-size-xs);
+}
+
+.banner .feedback-action-icon > svg {
+	width: 13px;
+	height: 13px;
+}
+
+.banner .feedback-details {
+	gap: 6px;
+	margin-top: 5px;
+}
+
+.banner .feedback-details-toggle {
+	padding: 2px 6px;
+	margin-left: -6px;
+}
+
+.banner-dismiss {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 24px;
+	height: 24px;
+	margin: -2px -2px 0 0;
+	background: none;
+	border: none;
+	border-radius: 50%;
+	color: var(--text-muted-color);
+	cursor: pointer;
+	transition: color var(--transition-fast), background var(--transition-fast);
+}
+
+.banner-dismiss:hover {
+	color: var(--text-color);
+	background: rgba(var(--feedback-tone-rgb), 0.16);
+}
+
+.banner-dismiss:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.banner-dismiss > svg {
+	display: block;
+	width: 13px;
+	height: 13px;
+}
+
+/* `compact` — dense hosts (a field-level error under an input). */
+.banner-compact {
+	gap: 8px;
+	padding: 8px 10px;
+}
+
+.banner-compact .banner-icon > svg {
+	width: 16px;
+	height: 16px;
+}
+
+.banner-compact .banner-title,
+.banner-compact .banner-description {
+	font-size: var(--font-size-xs);
+}
+
+@media (max-width: 480px) {
+	.banner .feedback-actions {
+		width: 100%;
+	}
+
+	.banner .feedback-action {
+		flex: 1 1 auto;
+	}
+}
+
+/* ========================================================================== */
+/* Context Menu Improvements */
+/* ========================================================================== */
+
+.context-menu-item.danger {
+	color: var(--error-color);
+}
+
+.context-menu-item.danger:hover {
+	background: rgba(var(--error-rgb), 0.1);
+	color: var(--error-color);
+}
+
+.context-menu-item .menu-icon {
+	width: 20px;
+	text-align: center;
+	margin-right: 8px;
+}
+
+/* ========================================================================== */
+/* Loading States Improvements */
+/* ========================================================================== */
+
+.context-menu-item.loading {
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+.context-menu-item.loading .menu-icon {
+	animation: spin 1s linear infinite;
+}
+
+/* ========================================================================== */
+/* Animations */
+/* ========================================================================== */
+
+@keyframes spin {
+	0% {
+		transform: rotate(0deg);
+	}
+
+	100% {
+		transform: rotate(360deg);
+	}
+}

@@ -1,0 +1,176 @@
+"""Tries the packed application where it was built: a module or a file missing
+from the package shows here, not at the user's.
+
+    python packaging/try_out.py            # it starts and gives its page; the installer works
+    python packaging/try_out.py look.png   # it opens its window; a picture of the screen
+"""
+
+import asyncio
+import http.cookiejar
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+import aiohttp
+
+DIST = Path(__file__).resolve().parent.parent / 'dist'
+PROGRAM = {
+    'win32': DIST / 'Multogram Messenger' / 'Multogram Messenger.exe',
+    'darwin': DIST / 'Multogram Messenger.app' / 'Contents' / 'MacOS' / 'Multogram Messenger',
+}.get(sys.platform, DIST / 'multogram-messenger' / 'multogram-messenger')
+PORT, TOKEN = 8799, 'a-token-to-try-the-build'
+ORIGIN = f'http://127.0.0.1:{PORT}'
+
+# Everything started from here, the installer too, keeps to this folder.
+DATA = Path(tempfile.mkdtemp())
+os.environ['MULTOGRAM_MESSENGER_DATA'] = str(DATA)
+
+browser = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}),
+    urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+
+
+def start(program, *options):
+    app = subprocess.Popen([str(program), '--port', str(PORT), '--token', TOKEN, *options])
+    for _ in range(60):
+        try:
+            browser.open(f'{ORIGIN}/healthz', timeout=5).close()
+            return app
+        except OSError:
+            if app.poll() is not None:
+                sys.exit(f'It ended with code {app.returncode}')
+            time.sleep(1)
+    app.kill()
+    sys.exit('It did not start in a minute')
+
+
+def quit_(program, app):
+    subprocess.run([str(program), '--quit'], check=True, timeout=60)
+    assert app.wait(5) == 0
+
+
+def gives_its_page(program):
+    page = browser.open(f'{ORIGIN}/?token={TOKEN}', timeout=5).read()
+    assert b'standalone/shell.js' in page
+    for name in ('js/app.js', 'standalone/shell.js', 'i18n/en.json'):
+        assert browser.open(f'{ORIGIN}/{name}', timeout=5).status == 200
+
+
+async def hears():
+    """The speech library came along and loads on this system."""
+    async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True)) as page:
+        (await page.get(f'{ORIGIN}/?token={TOKEN}')).close()
+        async with page.ws_connect(f'{ORIGIN}/', headers={'Origin': ORIGIN}) as ws:
+            await ws.send_json({'type': 'web_speech_status', 'request_id': 's', 'payload': {}})
+            while (answer := await ws.receive_json(timeout=60)).get('request_id') != 's':
+                pass
+    assert answer['data']['available'], 'speech to text does not work in the package'
+
+
+def installed() -> bool:
+    """Whether somebody uses the messenger on this computer: trying the installer
+    would take the place of their copy and then remove its shortcuts."""
+    import winreg
+    uninstall = r'Software\Microsoft\Windows\CurrentVersion\Uninstall'
+    app_id = re.search(r'^AppId=\{(\{.+\})$', (DIST.parent / 'packaging' / 'setup.iss')
+                       .read_text(encoding='utf-8-sig'), re.M)[1]
+    try:
+        winreg.OpenKey(winreg.HKEY_CURRENT_USER, rf'{uninstall}\{app_id}_is1').Close()
+        return True
+    except OSError:
+        return False
+
+
+def installer():
+    """Install, update over a running messenger, uninstall."""
+    setup = next((DIST / 'packed').glob('*-setup.exe'))
+    folder = Path(tempfile.mkdtemp()) / 'app'
+    silent = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART']
+    program = folder / PROGRAM.name
+    subprocess.run([setup, *silent, f'/DIR={folder}'], check=True, timeout=180)
+    app = start(program, '--no-window')
+    gives_its_page(program)
+    asyncio.run(hears())
+    stale = folder / '_internal' / 'left-by-an-older-version.txt'
+    stale.write_text('')
+    subprocess.run([setup, *silent, f'/DIR={folder}'], check=True, timeout=180)
+    assert app.wait(5) == 0, 'the update did not close the running one'
+    assert program.exists() and not stale.exists()
+    (DATA / 'accounts.db').touch()
+    app = start(program, '--no-window')
+    subprocess.run([folder / 'unins000.exe', *silent], check=True, timeout=120)
+    for _ in range(30):                             # it finishes from a copy of itself
+        if not program.exists():
+            break
+        time.sleep(1)
+    assert app.wait(5) == 0 and not program.exists()
+    assert (DATA / 'accounts.db').exists()
+    print('The installer works')
+
+
+def no_greeting():
+    """Chrome that never ran here greets first and covers the window. Where it
+    did run, nothing is touched."""
+    home = Path.home()
+    if sys.platform == 'darwin':
+        profile = home / 'Library' / 'Application Support' / 'Google' / 'Chrome'
+    elif sys.platform.startswith('linux'):
+        profile = home / '.config' / 'google-chrome'
+        chrome = shutil.which('google-chrome')
+        if chrome and not profile.exists():
+            stand_in = DATA / 'bin' / 'google-chrome'
+            stand_in.parent.mkdir()
+            stand_in.write_text(f'#!/bin/sh\nexec "{chrome}" --no-first-run "$@"\n')
+            stand_in.chmod(0o755)
+            os.environ['PATH'] = f'{stand_in.parent}{os.pathsep}{os.environ["PATH"]}'
+    else:
+        return
+    if not profile.exists():
+        profile.mkdir(parents=True)
+        (profile / 'First Run').touch()
+
+
+def look(picture):
+    """The real window. For a person to see: a system nobody here has."""
+    from PIL import ImageGrab
+    no_greeting()
+    app = start(PROGRAM)
+    try:
+        for _ in range(40):
+            with browser.open(f'{ORIGIN}/healthz', timeout=5) as answer:
+                if json.load(answer)['windows']:
+                    break
+            time.sleep(1)
+        else:
+            print('No window connected in 40 seconds')
+        time.sleep(10)                              # a slow machine is still loading
+        ImageGrab.grab().save(picture)
+    finally:
+        quit_(PROGRAM, app)
+
+
+if len(sys.argv) > 1:
+    look(sys.argv[1])
+else:
+    app = start(PROGRAM, '--no-window')
+    try:
+        gives_its_page(PROGRAM)
+        asyncio.run(hears())
+        quit_(PROGRAM, app)
+    finally:
+        app.kill()
+        log = DATA / 'messenger.log'
+        print(log.read_text(encoding='utf-8') if log.exists() else 'no log')
+    if sys.platform == 'win32':
+        if installed():
+            print('The messenger is installed here, so the installer was not tried')
+        else:
+            installer()
+    print('The packed application works')

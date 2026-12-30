@@ -1,0 +1,958 @@
+/* Messenger - Emoji CSS */
+
+/* Emoji Picker — the container is just a positioning anchor. The
+   actual visuals (background, border, shadow) ship with the
+   em-emoji-picker custom element inside its shadow root and inherit
+   the project's theme tokens via :host. */
+.emoji-picker {
+	position: absolute;
+	bottom: 100%;
+	right: 16px;
+	width: fit-content;
+	background: transparent;
+	border: none;
+	border-radius: var(--radius-lg);
+	box-shadow: none;
+	display: flex;
+	flex-direction: column;
+	z-index: 1000;
+	margin-bottom: 10px;
+}
+
+.emoji-picker.emoji-mart-container {
+	height: auto;
+}
+
+.emoji-categories {
+	display: flex;
+	border-bottom: 1px solid var(--surface-border-color);
+	background: var(--surface-color);
+	border-radius: var(--border-radius) var(--border-radius) 0 0;
+}
+
+.emoji-category {
+	flex: 1;
+	padding: 8px 4px;
+	background: transparent;
+	border: none;
+	cursor: pointer;
+	font-size: 18px;
+	transition: background-color var(--transition-fast);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+}
+
+.emoji-category:hover {
+	background: var(--surface-gradient-hover);
+}
+
+.emoji-category.active {
+	background: var(--brand-gradient);
+}
+
+.emoji-category.active::after {
+	content: '';
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	height: 2px;
+	background: var(--accent-color);
+}
+
+.emoji-grid {
+	flex: 1;
+	overflow-y: auto;
+	padding: 8px;
+	display: grid;
+	grid-template-columns: repeat(8, 1fr);
+	gap: 4px;
+	align-content: start;
+}
+
+.emoji-item {
+	width: 32px;
+	height: 32px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	border-radius: var(--border-radius-small);
+	transition: background-color var(--transition-fast);
+	font-size: 20px;
+	user-select: none;
+}
+
+.emoji-item:hover {
+	background: var(--surface-gradient-active);
+	transform: scale(1.1);
+}
+
+.emoji-item img {
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
+}
+
+/* Emoji search */
+.emoji-search {
+	padding: 8px;
+	border-bottom: 1px solid var(--border-color);
+}
+
+.emoji-search input {
+	width: 100%;
+	padding: 6px 8px;
+	background: var(--surface-gradient), var(--surface-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--border-radius-small);
+	color: var(--text-color);
+	font-size: var(--font-size-sm);
+	transition: var(--transition-web);
+}
+
+.emoji-search input:focus {
+	outline: none;
+	border-color: var(--accent-color);
+	background: var(--surface-gradient-hover), var(--surface-color);
+	box-shadow: var(--focus-ring);
+}
+
+.emoji-search input::placeholder {
+	color: var(--text-muted-color);
+}
+
+/* Emoji suggestions */
+.emoji-suggestions {
+	position: absolute;
+	bottom: 100%;
+	left: 0;
+	right: 0;
+	background: var(--secondary-color);
+	border: 1px solid var(--surface-border-color);
+	border-bottom: none;
+	border-radius: var(--border-radius) var(--border-radius) 0 0;
+	max-height: 150px;
+	overflow-y: auto;
+	z-index: 100;
+	margin-bottom: -1px;
+}
+
+.emoji-suggestion {
+	padding: 8px 12px;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	transition: background-color var(--transition-fast);
+}
+
+.emoji-suggestion:hover,
+.emoji-suggestion.selected {
+	background: var(--accent-color);
+}
+
+.emoji-suggestion .emoji {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+}
+
+.emoji-suggestion .emoji-name {
+	font-size: var(--font-size-sm);
+	color: var(--text-color);
+}
+
+.emoji-suggestion .emoji-shortcode {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	margin-left: auto;
+}
+
+/* Emoji skin tone picker */
+.emoji-skin-tones {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	background: var(--secondary-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--border-radius);
+	box-shadow: var(--shadow-medium);
+	display: flex;
+	padding: 4px;
+	gap: 2px;
+	z-index: 1001;
+	margin-top: 4px;
+}
+
+.emoji-skin-tone {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	cursor: pointer;
+	transition: transform var(--transition-fast);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.emoji-skin-tone:hover {
+	transform: scale(1.1);
+}
+
+.emoji-skin-tone.tone-1 {
+	background: var(--skin-tone-1-color);
+}
+
+.emoji-skin-tone.tone-2 {
+	background: var(--skin-tone-2-color);
+}
+
+.emoji-skin-tone.tone-3 {
+	background: var(--skin-tone-3-color);
+}
+
+.emoji-skin-tone.tone-4 {
+	background: var(--skin-tone-4-color);
+}
+
+.emoji-skin-tone.tone-5 {
+	background: var(--skin-tone-5-color);
+}
+
+.emoji-skin-tone.tone-6 {
+	background: var(--skin-tone-6-color);
+}
+
+/* Message reaction chips (rendered inside `.message-body` between
+   the text and the meta row, when the parsed payload carries a
+   `reactions` block — see API.md). Chip background is a faded
+   accent that stays visible on both incoming bubbles (which use
+   `--secondary-color`) and the accent-tinted outgoing bubbles.
+   The `chosen` modifier solidifies the chip to mark the calling
+   account's reaction. */
+.message-reactions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 6px 0 2px;
+}
+
+.reaction-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 8px 2px 6px;
+	background: rgba(var(--accent-rgb), 0.20);
+	border: 1px solid transparent;
+	border-radius: var(--radius-pill);
+	cursor: pointer;
+	transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+	font-size: var(--font-size-xs);
+	color: var(--accent-color);
+	line-height: 1;
+	min-height: 22px;
+}
+
+.reaction-chip:hover {
+	background: rgba(var(--accent-rgb), 0.32);
+}
+
+.reaction-chip:active {
+	transform: scale(0.96);
+}
+
+.reaction-chip.chosen {
+	background: var(--brand-gradient);
+	border-color: var(--accent-color);
+	color: rgb(var(--white-rgb));
+}
+
+.reaction-chip .reaction-emoji {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+	font-size: 14px;
+	line-height: 1;
+}
+
+.reaction-chip .reaction-count {
+	font-weight: 600;
+	min-width: 1ch;
+	text-align: center;
+}
+
+/* Outgoing bubbles invert the chip palette so the chip stays
+   readable on the accent-tinted bubble background. */
+.message-bubble.outgoing .reaction-chip {
+	background: rgba(var(--white-rgb), 0.22);
+	color: rgb(var(--white-rgb));
+	border-color: transparent;
+}
+
+.message-bubble.outgoing .reaction-chip:hover {
+	background: rgba(var(--white-rgb), 0.34);
+}
+
+.message-bubble.outgoing .reaction-chip.chosen {
+	background: rgb(var(--white-rgb));
+	color: var(--accent-color);
+	border-color: rgb(var(--white-rgb));
+}
+
+/* Light theme: chips on white-ish bubbles need a touch more
+   saturation to avoid the "transparent" look. */
+[data-theme="light"] .reaction-chip {
+	background: rgba(var(--accent-rgb), 0.14);
+	color: var(--accent-color);
+}
+
+[data-theme="light"] .reaction-chip:hover {
+	background: rgba(var(--accent-rgb), 0.22);
+}
+
+[data-theme="light"] .reaction-chip.chosen {
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+}
+
+/* Hover-quick-reaction strip — single element that doubles as
+   both the hover affordance AND the reaction picker (there is no
+   longer a separate `.quick-reaction-picker` element).
+
+   The resting state is a 26 × 26 *circle* that shows only the
+   bottom-most pick (= the most-prominent reaction). Hovering the
+   circle grows `max-height` to fit up to five picks, so the
+   circle visually "expands upward" into a rounded pill of
+   additional emojis. The same element handles both states; only
+   `max-height` (and the gradient overlays) animate between them.
+
+   The global `.hidden` utility is NOT used here — it forces
+   `display: none` and skips transitions; state is driven by
+   `.is-visible` plus `visibility: hidden` instead. */
+.quick-reaction-trigger {
+	position: absolute;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	/* Uniform 2 px padding so 1 pick (22 px) sits in a 26 × 26
+	   border-box — a perfect circle at `border-radius: 13px`.
+	   Hover-scaled picks (1.08 → ≈ 23.8 px) clear the padding
+	   without intersecting the rounded sides. */
+	padding: 2px;
+	width: 26px;
+	/* Resting / hidden state has *zero* footprint — the strip is
+	   fully retracted into its bottom-right anchor. That makes
+	   the entrance and exit a pure vertical bloom / collapse:
+	   `max-height` grows the strip upward from the corner on
+	   enter and shrinks it back down (top-down) on exit. No
+	   transform, no horizontal motion — concise and easy on the
+	   eye. The class progression is:
+	     (base)              → max-height 0   — fully tucked
+	     .is-visible         → max-height 26  — circle (1 pick)
+	     .is-visible:hover   → max-height 122 — pill (5 picks)
+	   Closed-state scroll is parked at `scrollHeight` in JS so
+	   the single visible pick is always the most-prominent. */
+	max-height: 0;
+	/* Pill, not a surface-scale corner: the strip has to resolve to an exact
+	   circle at its 26 × 26 resting size and to a capsule once it blooms, so
+	   the radius must always be half the height rather than a fixed step. */
+	border-radius: var(--radius-pill);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--hairline-color);
+	box-shadow: var(--shadow-medium);
+	z-index: 30;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	/* Sub-pixel smoothing so the rounded sides stay crisp while
+	   the strip scrolls with its bubble. */
+	-webkit-font-smoothing: antialiased;
+	opacity: 0;
+	/* Compact resting size — the closed circle visually shrinks
+	   to ≈ 20 px (= 26 × 0.78) so it reads as a small, discreet
+	   pin at the corner. Hover state scales back to 1, growing
+	   the strip simultaneously in width (via scale) and in
+	   height (via `max-height`) — one smooth Telegram-style
+	   bloom out of the corner. The origin is anchored at the
+	   bottom-centre so the corner pin stays glued to its CSS
+	   anchor throughout the scale animation. */
+	transform: scale(0.55);
+	transform-origin: 50% 100%;
+	will-change: max-height, opacity, transform;
+	backface-visibility: hidden;
+	/* EXIT — Material easeOut (`cubic-bezier(0.4, 0, 0.2, 1)`)
+	   for a prompt top-down retraction back into the corner.
+	   `max-height`, `transform` (scale-down) and `opacity` all
+	   ease together so the strip shrinks-and-dissolves as one
+	   gesture rather than a sequence. The `visibility` flip is
+	   held until the collapse finishes so pointer events stay
+	   alive through the tail of the animation. */
+	transition:
+		max-height 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+		transform 0.26s cubic-bezier(0.4, 0, 0.2, 1),
+		box-shadow 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+		visibility 0s linear 0.26s;
+	pointer-events: none;
+	visibility: hidden;
+	/* Default anchor — the bubble's outer-bottom corner via its
+	   `.message-content` host. Round messages override these in
+	   the `is-round-anchor` block below. Anchored by `bottom` +
+	   `right` so the strip grows UPWARD from a fixed corner as
+	   `max-height` expands. */
+	bottom: -8px;
+	right: -14px;
+	top: auto;
+	left: auto;
+}
+
+.quick-reaction-trigger.is-visible {
+	opacity: 1;
+	max-height: 26px;
+	/* Compact rest size — visually ≈ 20 px (26 × 0.78). Hovering
+	   scales it back to 1, so the open animation grows both the
+	   strip's height (via `max-height`) AND its overall footprint
+	   (via `transform: scale`) at once — one continuous bloom out
+	   of the corner instead of two separate moves. */
+	transform: scale(0.78);
+	pointer-events: auto;
+	visibility: visible;
+	/* ENTRANCE — `max-height` is paced with Material easeInOut
+	   (`cubic-bezier(0.4, 0, 0.2, 1)`) over 420 ms so the strip
+	   grows progressively rather than snapping to full size in
+	   the first ~50 ms (the old easeOutExpo did, which masked
+	   the per-pick cascade). The slower height curve gives each
+	   pick room to fade-and-rise in sequence as it becomes
+	   unclipped. `transform` (the scale-up) keeps the punchier
+	   easeOutExpo so the corner pin still pops with character.
+	   Opacity follows on easeOutQuart, fully present early so
+	   it doesn't trail the size animation. */
+	transition:
+		max-height 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+		transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+		box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+		visibility 0s linear 0s;
+}
+
+/* Expanded state — the cursor is over the strip itself. The
+   `max-height` grows to accommodate 5 picks (5 × 22 + 4 × 2
+   gaps + 2 × 2 padding = 122 px). Picks past five overflow and
+   scroll on the wheel. The shadow deepens slightly so the
+   opened strip reads as "lifted" the same way Telegram's open
+   picker does. */
+.quick-reaction-trigger.is-visible:hover {
+	max-height: 122px;
+	transform: scale(1);
+	box-shadow: 0 12px 28px rgba(var(--black-rgb), 0.24), 0 2px 6px rgba(var(--black-rgb), 0.16);
+}
+
+.quick-reaction-trigger:focus-visible {
+	outline: 2px solid var(--accent-color);
+	outline-offset: 2px;
+}
+
+/* Round-video bubbles parent the strip directly under the
+   `<video-round>` element (220×220 circle, `position: relative`).
+   The strip's bottom-right corner is anchored to the SE rim at
+   roughly −67.5°: the rim point is (110 + 110·cos67.5°,
+   110 + 110·sin67.5°) ≈ (152, 212), then nudged to y ≈ 208 so
+   the strip's bottom-most pick lines up with the `video-time`
+   (bottom-left) and `message-time` (bottom-right) chips along
+   the same horizontal baseline:
+     - `bottom: 12px` → strip-bottom at 220 − 12 = 208
+     - `right: 55px`  → strip-right  at 220 − 55 = 165 (so the
+       26 px-wide strip spans x = 139…165, centred on x ≈ 152).
+   Only the coordinates are overridden; sizing / animation /
+   colour follow the universal rules above. */
+.quick-reaction-trigger.is-round-anchor,
+video-round > .quick-reaction-trigger {
+	bottom: 0px;
+	right: 55px;
+	top: auto;
+	left: auto;
+	z-index: 5;
+}
+
+/* DOWNWARD expansion — applied by `ChatManager.pickQuickReactionDirection`
+   when the message bubble sits close enough to the top of the visible
+   message viewport that the fully-expanded pill (122 px) would clip
+   above the chat header. The closed 26 px circle keeps its bottom-
+   right corner position (the layout box `top: calc(100% - 18px)` is
+   exactly equivalent to `bottom: -8px` for a 26 px-tall border-box).
+   `transform-origin` is left at its default `50% 100%` so the
+   scale-in still emanates from the closed-circle's BOTTOM-centre —
+   that keeps the closed-state visual rectangle pixel-identical to
+   the up mode, only the growth axis of the `max-height` expansion
+   flips. As `max-height` grows past 26 px the box extends downward
+   from the fixed top anchor, so the bottom edge sweeps toward the
+   chat scroll-down chip while the top edge stays glued to the
+   bubble's corner. */
+.quick-reaction-trigger.is-expand-down {
+	bottom: auto;
+	top: calc(100% - 18px);
+}
+
+.quick-reaction-trigger.is-round-anchor.is-expand-down,
+video-round > .quick-reaction-trigger.is-expand-down {
+	bottom: auto;
+	top: calc(100% - 26px);
+}
+
+/* Sticky gradient overlays that fade the top and bottom edges of
+   the scroll viewport into the strip background. They only fade
+   in when the strip is expanded (`:hover`) — the resting circle
+   shows a single pick edge-to-edge and the overlays would
+   obscure half of it. Sticky positioning keeps the fade band
+   pinned to the visible top / bottom of the scroll viewport, so
+   it travels with the user's mouse wheel. Negative margins
+   collapse their layout footprint so they don't push the picks
+   down. */
+.quick-reaction-trigger::before,
+.quick-reaction-trigger::after {
+	content: '';
+	position: sticky;
+	align-self: stretch;
+	height: 12px;
+	flex-shrink: 0;
+	pointer-events: none;
+	z-index: 2;
+	opacity: 0;
+	transition: opacity 0.18s ease;
+}
+
+.quick-reaction-trigger.is-visible:hover::before,
+.quick-reaction-trigger.is-visible:hover::after {
+	opacity: 1;
+}
+
+/* `top` / `bottom` are pulled into the negative so the pinned
+   sticky position lands at the strip's *border* edge instead of
+   the inner padding edge. The strip has 2 px of vertical padding
+   (needed for the closed circle's 26 × 26 footprint), and the
+   scrollport's edge — what sticky measures from — sits just
+   *inside* that padding. With `top: 0` the gradient pinned at
+   `y = 2` (scrollport-top), leaving a 2 px band of unmasked
+   pick rendering at `y = 0…2` whenever the user scrolled: the
+   overflow clip is at the padding-box (= border-box here), so
+   picks scrolling up render into that band before being clipped.
+   Pulling the sticky offset 2 px negative pins the gradient
+   flush against the border edge, so the 12 px fade now starts
+   at the very top / bottom of the strip and covers every
+   scrolling pick edge cleanly. */
+.quick-reaction-trigger::before {
+	top: -2px;
+	margin-bottom: -12px;
+	background: linear-gradient(
+		to bottom,
+		var(--surface-color) 0%,
+		rgba(var(--black-rgb), 0) 100%
+	);
+}
+
+.quick-reaction-trigger::after {
+	bottom: -2px;
+	margin-top: -12px;
+	background: linear-gradient(
+		to top,
+		var(--surface-color) 0%,
+		rgba(var(--black-rgb), 0) 100%
+	);
+}
+
+.quick-reaction-trigger::-webkit-scrollbar {
+	width: 0;
+	height: 0;
+	display: none;
+}
+
+.quick-reaction-pick {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: none;
+	background: transparent;
+	border-radius: 50%;
+	cursor: pointer;
+	flex-shrink: 0;
+	font-size: 14px;
+	line-height: 1;
+	/* `translate` and `rotate` are the dedicated CSS Transforms-2
+	   properties — they live *separate* from `transform`, so the
+	   cascade-rise + tilt-into-place composes cleanly with the
+	   `transform: scale(1.08)` pop on pick-hover (no transform-
+	   string fight). */
+	translate: 0 0;
+	rotate: 0deg;
+	/* Per-property delays so the cascade `--cascade-delay` (set
+	   only by the strip-hover rule below) is applied *exclusively*
+	   to the three reveal properties — `translate`, `rotate`,
+	   `opacity`. `background` and `transform` keep a flat 0 s
+	   delay, so the individual pick-hover pop (background tint +
+	   `scale(1.08)`) stays instant even when the strip is in the
+	   middle of its open cascade or its picks still carry the
+	   cascade variable. */
+	transition:
+		background 0.14s ease 0s,
+		transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) 0s,
+		translate 0.34s cubic-bezier(0.22, 1, 0.36, 1) var(--cascade-delay, 0s),
+		rotate 0.38s cubic-bezier(0.22, 1, 0.36, 1) var(--cascade-delay, 0s),
+		opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1) var(--cascade-delay, 0s);
+}
+
+/* Closed-state gating: only the bottom-most pick (the single
+   visible reaction in the closed circle) stays put. Every pick
+   above it starts hidden, lifted 6 px below its resting slot AND
+   tilted –10° — so the cascade on hover is a clear bottom-up
+   reveal where each emoji literally rises and pivots into place,
+   not a synchronous opacity flicker. */
+.quick-reaction-trigger > .quick-reaction-pick:not(:last-child) {
+	opacity: 0;
+	translate: 0 6px;
+	rotate: -10deg;
+}
+
+.quick-reaction-trigger.is-visible:hover > .quick-reaction-pick:not(:last-child) {
+	opacity: 1;
+	translate: 0 0;
+	rotate: 0deg;
+	/* Bottom-up cascade scaled by `--stagger-index` — a custom
+	   property set on each pick by JS at render time (= the
+	   pick's distance from the bottom anchor). The bottom pick
+	   has index 0 (no delay, already visible). Every pick above
+	   gets +55 ms per step, so the open reads as a gentle
+	   unfolding from the corner regardless of whether the dialog
+	   exposes 2 reactions or 70.
+	   `min(..., 5)` caps the delay at 275 ms so picks scrolled
+	   past the visible-five band don't lag dramatically behind
+	   when a user wheel-scrolls them into view mid-cascade.
+	   The variable is consumed only by the reveal transitions
+	   (`opacity` / `translate` / `rotate`) in the pick's
+	   transition list — `background` and `transform` ignore it,
+	   so the pick-hover pop stays instant. */
+	--cascade-delay: calc(min(var(--stagger-index, 0), 5) * 55ms);
+}
+
+/* Downward expansion — the anchor pick moves from the last DOM
+   child (visual bottom) to the first DOM child (visual top), and
+   the cascade descends from above instead of rising from below.
+   `:not(:first-child)` is the symmetric counterpart of the
+   default `:not(:last-child)` rule above and runs at higher
+   specificity so it cleanly overrides whichever default state
+   the bottom-up rule produced for the same pick. The translate /
+   rotate signs are negated so the picks visibly slide down into
+   place from above their resting slot rather than rising up. */
+.quick-reaction-trigger.is-expand-down > .quick-reaction-pick:not(:first-child) {
+	opacity: 0;
+	translate: 0 -6px;
+	rotate: 10deg;
+}
+
+/* The default `:not(:last-child)` rule above also hides the
+   first child in down mode whenever a strip has 2+ picks.
+   Restore it here at higher specificity — the first child IS
+   the visible anchor in down mode. */
+.quick-reaction-trigger.is-expand-down > .quick-reaction-pick:first-child {
+	opacity: 1;
+	translate: 0 0;
+	rotate: 0deg;
+}
+
+.quick-reaction-trigger.is-expand-down.is-visible:hover > .quick-reaction-pick:not(:first-child) {
+	opacity: 1;
+	translate: 0 0;
+	rotate: 0deg;
+	--cascade-delay: calc(min(var(--stagger-index, 0), 5) * 55ms);
+}
+
+/* Pick hover pop kept subtle (1.08) so the scaled-up footprint
+   (≈ 23.8 px) still fits inside the 26 px strip — anything
+   larger would intersect the rounded sides and look clipped. */
+.quick-reaction-pick:hover,
+.quick-reaction-pick:focus-visible {
+	background: rgba(var(--accent-rgb), var(--surface-fill-active));
+	transform: scale(1.08);
+	outline: none;
+}
+
+/* Custom emoji host — a tiny self-contained surface that paints a
+   placeholder synchronously and is upgraded to Lottie / `<img>` by
+   `CustomEmojiRenderer`. Reactions, quick-trigger picks and message
+   bodies share the same primitive so the visual scale is consistent
+   across the chat surface. The host is `position: relative` so the
+   placeholder + stage / image can stack absolutely for a clean
+   cross-fade on upgrade. */
+.custom-emoji-host {
+	display: inline-block;
+	position: relative;
+	vertical-align: middle;
+	overflow: hidden;
+	border-radius: 4px;
+	flex-shrink: 0;
+	line-height: 1;
+}
+
+.custom-emoji-host.in-reaction {
+	border-radius: 4px;
+}
+
+.custom-emoji-host.in-quick-pick,
+.custom-emoji-host.in-context-pick {
+	border-radius: 50%;
+}
+
+/* Placeholder layer — paints the path-thumb SVG when one is
+   available, and falls back to a subtle tinted block when it isn't
+   so the host is never visually empty. Sits absolutely in the host
+   slot so the cross-fade against the appended Lottie / `<img>` works
+   without a reflow. */
+.custom-emoji-placeholder {
+	position: absolute;
+	inset: 0;
+	background-color: rgba(var(--text-rgb), 0.16);
+	background-repeat: no-repeat;
+	background-size: contain;
+	background-position: center;
+	opacity: 0.85;
+	transition: opacity 0.22s ease-out;
+	pointer-events: none;
+}
+
+.custom-emoji-placeholder.is-leaving {
+	opacity: 0;
+}
+
+.custom-emoji-alt {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	line-height: 1;
+}
+
+.custom-emoji-stage {
+	display: block;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.custom-emoji-stage > svg {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+}
+
+.custom-emoji-image {
+	display: block;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+/* Reaction chip slot for a custom emoji — pins the host to the
+   18 × 18 size used for Unicode reaction emoji so both kinds line
+   up at the same baseline inside the chip. */
+.reaction-chip .reaction-emoji.custom {
+	display: inline-block;
+	width: 18px;
+	height: 18px;
+}
+
+.reaction-chip .reaction-emoji.custom .custom-emoji-host {
+	width: 18px;
+	height: 18px;
+}
+
+/* Add reaction button */
+.add-reaction {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	background: var(--surface-gradient), var(--surface-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: 50%;
+	cursor: pointer;
+	transition: var(--transition-web);
+	color: var(--text-muted-color);
+	font-size: 12px;
+}
+
+.add-reaction:hover {
+	background: var(--brand-gradient);
+	border-color: var(--accent-color);
+	color: white;
+	transform: scale(1.1);
+	box-shadow: var(--focus-ring);
+}
+
+/* Emoji mart overrides */
+.emoji-mart {
+	background: var(--secondary-color) !important;
+	border: 1px solid var(--surface-border-color) !important;
+	border-radius: var(--border-radius) !important;
+	box-shadow: var(--shadow-large) !important;
+	color: var(--text-color) !important;
+}
+
+.emoji-mart-bar {
+	background: var(--surface-color) !important;
+	border-color: var(--surface-border-color) !important;
+}
+
+.emoji-mart-search input {
+	background: var(--surface-gradient), var(--surface-color) !important;
+	border-color: var(--surface-border-color) !important;
+	color: var(--text-color) !important;
+}
+
+.emoji-mart-category-label {
+	background: var(--secondary-color) !important;
+	color: var(--text-color) !important;
+}
+
+.emoji-mart-emoji:hover {
+	background: var(--surface-gradient-active) !important;
+}
+
+/* Responsive emoji picker */
+@media (max-width: 640px) {
+	.emoji-picker {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		width: 100%;
+		height: 50vh;
+		border-radius: var(--border-radius) var(--border-radius) 0 0;
+		margin: 0;
+	}
+
+	.emoji-grid {
+		grid-template-columns: repeat(8, 1fr);
+		gap: 2px;
+	}
+
+	.emoji-item {
+		width: 28px;
+		height: 28px;
+		font-size: 18px;
+	}
+}
+
+/* Accessibility */
+.emoji-item:focus,
+.emoji-category:focus,
+.reaction-chip:focus,
+.reaction-pick:focus {
+	outline: 2px solid var(--accent-color);
+	outline-offset: 2px;
+}
+
+/* Emoji loading states */
+.emoji-loading {
+	width: 20px;
+	height: 20px;
+	background: var(--surface-color);
+	border-radius: 2px;
+	animation: emoji-skeleton 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes emoji-skeleton {
+	0% {
+		opacity: 0.6;
+	}
+
+	100% {
+		opacity: 1;
+	}
+}
+
+/* Frequently used emojis */
+.emoji-frequent {
+	border-bottom: 1px solid var(--border-color);
+	padding-bottom: 8px;
+	margin-bottom: 8px;
+}
+
+.emoji-frequent-title {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	margin-bottom: 4px;
+	padding: 0 4px;
+	font-weight: 500;
+}
+
+/* Custom emoji */
+.emoji-custom {
+	position: relative;
+}
+
+.emoji-custom::after {
+	content: '';
+	position: absolute;
+	bottom: 0;
+	right: 0;
+	width: 6px;
+	height: 6px;
+	background: var(--accent-color);
+	border-radius: 50%;
+	border: 1px solid var(--secondary-color);
+}
+
+/* Emoji animations */
+.emoji-bounce {
+	animation: emoji-bounce 0.6s ease;
+}
+
+@keyframes emoji-bounce {
+
+	0%,
+	20%,
+	60%,
+	100% {
+		transform: translateY(0);
+	}
+
+	40% {
+		transform: translateY(-10px);
+	}
+
+	80% {
+		transform: translateY(-5px);
+	}
+}
+
+/* High contrast mode */
+@media (prefers-contrast: high) {
+	.emoji-picker {
+		border-width: 2px;
+	}
+
+	.emoji-item:hover {
+		outline: 2px solid var(--text-color);
+	}
+
+	.reaction-chip {
+		border-width: 2px;
+	}
+}

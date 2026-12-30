@@ -1,0 +1,729 @@
+/* Messenger - Panels (App Layout, Left/Center/Right) */
+
+/* ========================================================================== */
+/* Main Application Layout */
+/* ========================================================================== */
+/* The application shell. The backdrop — three brand-hued light pools over the
+   app base — lives here rather than on `body`, because `.app` is the fixed,
+   viewport-sized element every panel floats on. Declared as `background-image`
+   over a separate `background-color` so the pools layer on the base fill
+   instead of replacing it, and pinned to the viewport so the shell reads as a
+   lit room the content moves through rather than wallpaper. */
+/* Connection strip. Anchored to the bottom so it never collides with the
+   toast stack at the top, and floating rather than in flow so appearing
+   and disappearing does not reflow the panels underneath. */
+.app-banner {
+	position: fixed;
+	bottom: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 10001;
+	width: max-content;
+	max-width: min(420px, calc(100vw - 32px));
+	pointer-events: none;
+}
+
+.app-banner > .banner {
+	pointer-events: auto;
+	box-shadow: var(--shadow-large);
+	-webkit-backdrop-filter: blur(12px);
+	backdrop-filter: blur(12px);
+}
+
+.app {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	display: flex;
+	background-color: var(--primary-color);
+	background-image: var(--app-backdrop);
+	background-repeat: no-repeat;
+	background-attachment: fixed;
+	background-size: cover;
+}
+
+/* Anyone who has asked the OS for more contrast gets the flat surface back:
+   the wash is decorative, and stripping it maximises text separation. */
+@media (prefers-contrast: more) {
+	.app {
+		background-image: none;
+	}
+}
+
+/* ========================================================================== */
+/* Left Panel - Accounts section */
+/* ========================================================================== */
+
+/* Frosted rail. The blur is what lets the application backdrop read THROUGH
+   the navigation instead of stopping at it — the rail then feels like a pane
+   laid over the app rather than a painted strip beside it. The vertical wash
+   on top lights it from its own upper edge, and the sheen picks out the top
+   hairline the way a real pane catches light. */
+.left-panel {
+	width: var(--left-panel-width);
+	min-width: var(--left-panel-width);
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border-right: 1px solid var(--hairline-color);
+	box-shadow: var(--glass-sheen);
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	z-index: 100;
+}
+
+.accounts-header {
+	padding: 14px 10px;
+	border-bottom: var(--hairline);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Holds the compact mark (40px, 32px on narrow screens), in the themed
+   form: the accent gradient of the theme, with the accent's soft light
+   around it (on the holder — a filter on the masked mark would be cut by
+   its own mask). */
+.left-panel-brand {
+	width: 40px;
+	height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	filter: drop-shadow(0 2px 8px rgba(var(--accent-rgb), 0.35));
+	transition: filter var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+}
+
+.left-panel-brand:hover {
+	filter: drop-shadow(0 3px 12px rgba(var(--accent-rgb), 0.55));
+	transform: translateY(-1px);
+}
+
+.left-panel-brand .brand-mark {
+	width: 100%;
+	height: 100%;
+}
+
+.accounts-list {
+	flex: 1;
+	padding: 10px 8px;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.accounts-footer {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	padding: 10px;
+	border-top: var(--hairline);
+}
+
+.accounts-footer .btn-icon {
+	width: 36px;
+	height: 36px;
+}
+
+.account-item {
+	position: relative;
+	cursor: pointer;
+	border-radius: var(--radius);
+	border: 1px solid transparent;
+	padding: 6px;
+	transition: background var(--dur) var(--ease-out), transform var(--dur) var(--ease-out),
+		border-color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
+
+/* Edge marker for the active account. In an icon-only rail this is doing real
+   work — with no label to read, the marker plus the glow below are what make
+   the current account findable. It grows out of the rail edge on the spring
+   easing rather than fading in, so the switch reads as a movement. */
+/* Offset chosen against the list's own 8px side padding: the marker has to
+   land just INSIDE the rail edge, because `.accounts-list` scrolls vertically
+   and therefore clips horizontally — a marker hung further out is simply cut
+   off rather than drawn on the edge. */
+.account-item::before {
+	content: '';
+	position: absolute;
+	left: -7px;
+	top: 50%;
+	transform: translateY(-50%) scaleY(0);
+	width: 3px;
+	height: 62%;
+	background: var(--brand-gradient);
+	border-radius: var(--radius-pill);
+	box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.65);
+	transition: transform var(--dur-slow) var(--ease-spring);
+}
+
+.account-item:hover {
+	background: var(--surface-gradient-hover);
+	border-color: var(--surface-border-color);
+	transform: translateY(-1px);
+}
+
+.account-item.active {
+	background: var(--surface-gradient-active);
+	border-color: var(--surface-border-color-hover);
+	box-shadow: var(--glow-sm);
+}
+
+.account-item.active::before {
+	transform: translateY(-50%) scaleY(1);
+}
+
+.account-avatar {
+	width: 42px;
+	height: 42px;
+	border-radius: 50%;
+	position: relative;
+	transition: transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.account-item:hover .account-avatar {
+	transform: scale(1.04);
+}
+
+/* Ring drawn as a spread shadow in the brand accent, with a gap punched
+   between it and the avatar so the ring reads as a deliberate halo rather
+   than a thicker avatar border. */
+.account-item.active .account-avatar {
+	box-shadow: 0 0 0 2px var(--glass-bg), 0 0 0 4px rgba(var(--accent-rgb), 0.9);
+}
+
+.deleted-account-icon {
+	opacity: 0.6;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	stroke: rgb(var(--white-rgb));
+	width: 100%;
+	height: 100%;
+	padding: 8px;
+}
+
+.deleted-account-icon svg {
+	width: 100%;
+	height: 100%;
+}
+
+.account-status {
+	position: absolute;
+	bottom: -2px;
+	right: -2px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	border: 2px solid var(--secondary-color);
+	background: var(--text-muted-color);
+}
+
+.account-status.online {
+	background: var(--success-color);
+}
+
+.account-status.error {
+	background: var(--error-color);
+}
+
+.account-unread {
+	min-width: 16px;
+	height: 16px;
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	border-radius: var(--radius-pill);
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 4px;
+	box-shadow: var(--glow-sm);
+}
+
+/* ========================================================================== */
+/* Center Panel - Dialogs section */
+/* ========================================================================== */
+/* Second frosted pane, same material as the rail — the two read as one
+   continuous surface with a hairline between them rather than as two
+   differently-painted boxes. */
+.center-panel {
+	width: var(--center-panel-width);
+	min-width: var(--center-panel-width);
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border-right: 1px solid var(--hairline-color);
+	box-shadow: var(--glass-sheen);
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	z-index: 50;
+}
+
+.dialogs-header {
+	padding: 14px 12px 10px;
+	border-bottom: var(--hairline);
+}
+
+.dialogs-search {
+	position: relative;
+	margin-bottom: 12px;
+}
+
+/* A field is a hole you type into, not a panel that floats: it takes an actual
+   recessed surface and an inset shadow, the opposite treatment from the glass
+   panes around it. Same tokens as every other field in the app so a form never
+   reads as a set of mismatched widgets. */
+.search-input {
+	width: 100%;
+	padding: 10px 40px 10px 14px;
+	background-color: var(--field-bg);
+	background-image: var(--surface-gradient);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	color: var(--text-color);
+	font-size: var(--font-size-base);
+	box-shadow: var(--field-inset);
+	transition: var(--transition-web);
+}
+
+.search-input:hover {
+	border-color: var(--surface-border-color-hover);
+	background-image: var(--surface-gradient-hover);
+}
+
+.search-input:focus {
+	outline: none;
+	border-color: var(--accent-color);
+	background-image: var(--surface-gradient-hover);
+	box-shadow: var(--field-inset), var(--focus-ring);
+}
+
+.search-input::placeholder {
+	color: var(--text-muted-color);
+}
+
+.search-icon {
+	position: absolute;
+	right: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--text-muted-color);
+	pointer-events: none;
+}
+
+.dialogs-filter {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	overflow-x: auto;
+	overflow-y: hidden;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	margin: 0 -4px;
+	padding: 2px 4px 4px;
+	scroll-behavior: smooth;
+}
+
+.dialogs-filter::-webkit-scrollbar {
+	display: none;
+}
+
+.filter-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: 0 0 auto;
+	padding: 6px 14px;
+	background: transparent;
+	border: none;
+	border-radius: var(--radius-pill);
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background var(--transition-fast), color var(--transition-fast);
+	white-space: nowrap;
+	user-select: none;
+	position: relative;
+}
+
+.filter-btn:hover {
+	background: var(--surface-gradient-hover), var(--surface-color);
+	color: var(--text-color);
+	box-shadow: inset 0 0 0 1px var(--surface-border-color);
+}
+
+.filter-btn.active,
+.filter-btn.active:hover {
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	box-shadow: var(--glow-sm);
+}
+
+.filter-btn .filter-emoji {
+	font-size: 14px;
+	line-height: 1;
+}
+
+.filter-btn .filter-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	margin-left: 2px;
+	background: rgba(var(--white-rgb), 0.18);
+	color: inherit;
+	border-radius: var(--radius-pill);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.filter-btn:not(.active) .filter-badge {
+	background: var(--surface-color);
+	color: var(--text-muted-color);
+}
+
+.dialogs-filter-empty {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+	padding: 6px 4px;
+	opacity: 0.7;
+}
+
+.dialogs-container {
+	flex: 1;
+	overflow: hidden;
+	position: relative;
+}
+
+.dialogs-list {
+	height: 100%;
+	overflow-y: auto;
+	overflow-x: hidden;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 8px 8px 12px;
+	scroll-behavior: smooth;
+	-webkit-overflow-scrolling: touch;
+	/* Rows move when their dialogs get new messages. The list keeps the view
+	   steady itself (dialogs.js, `captureListLayout`): the browser's own
+	   anchoring would pick a row that is about to move and shift with it. */
+	overflow-anchor: none;
+}
+
+/* Conversation rows are inset rounded cards, not full-bleed strips separated
+   by rules. Two things follow from that: the list gains breathing room the
+   ruled version could never have, and hover/active states can be shapes the
+   eye tracks (a card that lifts, a card that lights up) instead of a colour
+   change bleeding edge to edge. The 1px transparent border is reserved up
+   front so a row taking a border on hover does not shift its own layout. */
+.dialog-item {
+	padding: 10px 12px;
+	border: 1px solid transparent;
+	border-radius: var(--radius);
+	cursor: pointer;
+	transition: background var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out),
+		box-shadow var(--dur) var(--ease-out), transform var(--dur) var(--ease-out);
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	position: relative;
+	flex-shrink: 0;
+	min-height: 66px;
+	will-change: background-color, transform;
+}
+
+.dialog-item:hover {
+	background: var(--surface-gradient-hover);
+	border-color: var(--surface-border-color);
+}
+
+/* The open conversation is the one saturated surface in the list, so it wins
+   on colour and on light: the full brand gradient plus its own glow. */
+.dialog-item.active,
+.dialog-item.active:hover {
+	background: var(--brand-gradient);
+	border-color: transparent;
+	box-shadow: var(--glow);
+	transform: none;
+}
+
+/* On the saturated brand row the muted greys lose almost all contrast, so the
+   whole text block is restated against it: title solid white, the supporting
+   lines white held back by opacity rather than by a separate grey. */
+.dialog-item.active .dialog-title,
+.dialog-item.active .title-text,
+.dialog-item.active .message-preview,
+.dialog-item.active .dialog-time,
+.dialog-item.active .dialog-username,
+.dialog-item.active .dialog-status {
+	color: rgb(var(--white-rgb));
+}
+
+.dialog-item.active .message-preview,
+.dialog-item.active .dialog-time,
+.dialog-item.active .dialog-username {
+	opacity: 0.78;
+}
+
+.dialog-item.active .dialog-unread {
+	background: rgba(var(--white-rgb), 0.22);
+	color: rgb(var(--white-rgb));
+	box-shadow: none;
+}
+
+.dialog-item.active .delivery-status {
+	color: rgba(var(--white-rgb), 0.78);
+}
+
+.dialog-item.active .delivery-status.read {
+	color: rgb(var(--white-rgb));
+}
+
+/* Unread rows carry a quiet brand wash plus a marker on the leading edge —
+   scannable down the list without competing with the active row. */
+.dialog-item.unread {
+	background: var(--surface-gradient);
+}
+
+.dialog-item.unread:not(.active)::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 50%;
+	width: 3px;
+	height: 44%;
+	transform: translateY(-50%);
+	background: var(--brand-gradient);
+	border-radius: var(--radius-pill);
+}
+
+.dialog-item.fade-in {
+	animation: fadeIn var(--dur) var(--ease-out);
+}
+
+.dialog-avatar {
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	font-size: 18px;
+	overflow: hidden;
+	flex-shrink: 0;
+	position: relative;
+	transition: transform var(--dur) var(--ease-out);
+}
+
+.dialog-item:hover .dialog-avatar {
+	transform: scale(1.03);
+}
+
+.dialog-content {
+	flex: 1;
+	min-width: 0;
+}
+
+.dialog-header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+	margin-bottom: 4px;
+}
+
+.dialog-title {
+	font-weight: 500;
+	color: var(--text-color);
+	display: flex;
+	flex-direction: column;
+	gap: 2.5px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.title-text {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dialog-username {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	font-weight: normal;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Time of the last message, led by its delivery mark when the account sent
+   it. The time keeps the header's baseline; the mark is centred on its line. */
+.dialog-meta {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 3px;
+	flex-shrink: 0;
+}
+
+.dialog-meta .delivery-status {
+	align-self: center;
+	margin-left: 0;
+}
+
+.dialog-time {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	flex-shrink: 0;
+}
+
+.dialog-message {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.message-preview {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	flex: 1;
+}
+
+.dialog-badges {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+
+.dialog-unread {
+	min-width: 20px;
+	height: 20px;
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	border-radius: var(--radius-pill);
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 6px;
+	box-shadow: var(--glow-sm);
+}
+
+.muted-icon {
+	font-size: 12px;
+	opacity: 0.6;
+	margin-right: 4px;
+}
+
+.dialog-status {
+	width: 16px;
+	height: 16px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.dialogs-footer {
+	padding: 10px 16px;
+	border-top: var(--hairline);
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+}
+
+.dialogs-stats {
+	display: flex;
+	justify-content: space-between;
+}
+
+/* ========================================================================== */
+/* Right Panel - Chat section */
+/* ========================================================================== */
+/* The chat column is the one surface deliberately left OPEN: it carries no
+   fill of its own, so the shell's backdrop reads straight through it and the
+   bubbles float on the app's own light rather than on a second painted panel.
+   The two radials on top are local lighting — a soft accent bloom under the
+   header and a cooler pool at the foot behind the composer — which is what
+   gives a long, mostly-empty conversation somewhere for the eye to rest. */
+.right-panel {
+	flex: 1;
+	background:
+		radial-gradient(120% 62% at 50% 0%,
+			rgba(var(--accent-rgb), var(--surface-fill)) 0%,
+			transparent 60%),
+		radial-gradient(100% 46% at 50% 100%,
+			rgba(var(--accent-alt-rgb), var(--surface-tint)) 0%,
+			transparent 62%);
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	min-width: 0;
+}
+
+/* ========================================================================== */
+/* No Chat State */
+/* ========================================================================== */
+.no-chat-state {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+.no-chat-content h2 {
+	font-size: var(--font-size-xl);
+	font-weight: 600;
+	letter-spacing: -0.015em;
+	margin: 18px 0 6px;
+	color: var(--text-color);
+}
+
+.no-chat-content p {
+	color: var(--text-muted-color);
+}
+
+/* The empty state is the first thing a new user sees, so the icon is given a
+   real presence: a brand-washed disc with the glyph in the accent, rather
+   than a grey outline floating in the middle of nothing. */
+.no-chat-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 104px;
+	height: 104px;
+	margin: 0 auto;
+	border-radius: 50%;
+	color: var(--accent-color);
+	background: var(--brand-gradient-soft);
+	border: 1px solid var(--surface-border-color);
+	box-shadow: var(--glow-sm), var(--glass-sheen);
+}
+
+.no-chat-icon svg {
+	width: 48px;
+	height: 48px;
+}

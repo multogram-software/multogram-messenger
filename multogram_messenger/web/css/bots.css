@@ -1,0 +1,754 @@
+/* ========================================================================== */
+/* Bots — keyboards, menu button, commands, START, intro                       */
+/*                                                                            */
+/* Inline keyboards hang under the bubble that carries them; the reply        */
+/* keyboard, the menu button and the command list live in the composer        */
+/* (see BotKeyboard / BotComposer).                                           */
+/* ========================================================================== */
+
+/* -------------------------------------------------------------------------- */
+/* Shared button surface                                                       */
+/* -------------------------------------------------------------------------- */
+.inline-keyboard-button,
+.reply-keyboard-button {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 8px 22px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	color: var(--text-color);
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+	line-height: 1.3;
+	cursor: pointer;
+	box-shadow: var(--glass-sheen);
+	transition:
+		background-color var(--dur-fast) var(--ease-out),
+		border-color var(--dur-fast) var(--ease-out),
+		transform var(--dur-fast) var(--ease-out);
+}
+
+.inline-keyboard-button:hover:not(:disabled),
+.reply-keyboard-button:hover:not(:disabled) {
+	border-color: var(--surface-border-color-hover);
+	background-color: rgba(var(--accent-rgb), 0.14);
+}
+
+.inline-keyboard-button:active:not(:disabled),
+.reply-keyboard-button:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+.inline-keyboard-button:focus-visible,
+.reply-keyboard-button:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.inline-keyboard-button:disabled,
+.reply-keyboard-button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.inline-keyboard-button-label,
+.reply-keyboard-button-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* What the button does beyond a plain press (link, app, share, ...). */
+.inline-keyboard-button-icon,
+.reply-keyboard-button-icon {
+	position: absolute;
+	top: 4px;
+	right: 5px;
+	width: 12px;
+	height: 12px;
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+.inline-keyboard-button-icon svg,
+.reply-keyboard-button-icon svg {
+	width: 100%;
+	height: 100%;
+}
+
+/* Colours a bot gave its button. */
+[data-style='primary'].inline-keyboard-button,
+[data-style='primary'].reply-keyboard-button {
+	background: var(--brand-gradient);
+	border-color: transparent;
+	color: rgb(var(--white-rgb));
+}
+
+[data-style='danger'].inline-keyboard-button,
+[data-style='danger'].reply-keyboard-button {
+	background: rgba(var(--error-rgb), 0.88);
+	border-color: transparent;
+	color: rgb(var(--white-rgb));
+}
+
+[data-style='success'].inline-keyboard-button,
+[data-style='success'].reply-keyboard-button {
+	background: rgba(var(--success-rgb), 0.9);
+	border-color: transparent;
+	color: rgb(var(--white-rgb));
+}
+
+[data-style].inline-keyboard-button:hover:not(:disabled),
+[data-style].reply-keyboard-button:hover:not(:disabled) {
+	filter: brightness(1.08);
+}
+
+/* A press in flight: the label dims under a spinner. */
+.inline-keyboard-button.is-pending,
+.reply-keyboard-button.is-pending {
+	pointer-events: none;
+}
+
+.inline-keyboard-button.is-pending > span,
+.reply-keyboard-button.is-pending > span {
+	opacity: 0.25;
+}
+
+.inline-keyboard-button.is-pending::after,
+.reply-keyboard-button.is-pending::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 16px;
+	height: 16px;
+	margin: -8px 0 0 -8px;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	animation: spin 0.8s linear infinite;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Inline keyboard (under a message)                                           */
+/* -------------------------------------------------------------------------- */
+/* The bubble and its keyboard are one column of one width, as in Telegram:
+   the bubble widens to what the keyboard needs (up to the bubble's own cap),
+   the keyboard spans the bubble, and the buttons of a row share it equally. */
+.message-item.has-inline-keyboard .message-content {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	min-width: min(280px, 100%);
+	max-width: 30rem;
+}
+
+/* A bubble sized by its photo or video keeps that size; the keyboard follows
+   it, its buttons shortening their labels if they must. */
+.message-item.has-inline-keyboard .message-content.is-media-width {
+	width: min(calc(var(--gallery-w) * 1px), 30rem);
+	min-width: 0;
+}
+
+.inline-keyboard {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.inline-keyboard-row {
+	display: flex;
+	gap: 4px;
+}
+
+.inline-keyboard-button {
+	min-height: 38px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* "via @bot"                                                                  */
+/* -------------------------------------------------------------------------- */
+.message-via-bot {
+	display: flex;
+	align-items: baseline;
+	gap: 4px;
+	margin: 6px 10px 0;
+	font-size: var(--font-size-sm);
+}
+
+.message-via-bot-label {
+	color: var(--text-muted-color);
+}
+
+.message-via-bot-name {
+	padding: 0;
+	border: none;
+	background: none;
+	color: var(--accent-color);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.message-via-bot-name:hover {
+	text-decoration: underline;
+}
+
+.message-item.out .message-via-bot-label,
+.message-item.out .message-via-bot-name {
+	color: rgba(var(--white-rgb), 0.85);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Composer: menu button, keyboard toggle                                      */
+/* -------------------------------------------------------------------------- */
+.message-input-container {
+	position: relative;
+}
+
+.input-area .bot-menu-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-shrink: 0;
+	align-self: flex-end;
+	max-width: 42%;
+	height: 34px;
+	margin-bottom: 1px;
+	margin-left: -4px;
+	padding: 0 12px 0 10px;
+	border: none;
+	border-radius: var(--radius-pill);
+	background: var(--brand-gradient);
+	box-shadow: var(--glow-sm);
+	color: rgb(var(--white-rgb));
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	cursor: pointer;
+	transition: transform var(--dur) var(--ease-spring), box-shadow var(--dur) var(--ease-out);
+}
+
+.input-area .bot-menu-btn.hidden {
+	display: none;
+}
+
+.input-area .bot-menu-btn:hover {
+	box-shadow: var(--glow);
+	transform: translateY(-1px);
+}
+
+.input-area .bot-menu-btn:active {
+	transform: none;
+}
+
+.bot-menu-btn svg {
+	flex-shrink: 0;
+}
+
+.bot-menu-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bot-menu-btn .bot-menu-app-icon,
+.bot-menu-btn.is-web-app .bot-menu-icon {
+	display: none;
+}
+
+.bot-menu-btn.is-web-app .bot-menu-app-icon {
+	display: block;
+}
+
+.bot-keyboard-toggle .bot-keyboard-hide-icon,
+.bot-keyboard-toggle.is-open .bot-keyboard-icon {
+	display: none;
+}
+
+.bot-keyboard-toggle.is-open .bot-keyboard-hide-icon {
+	display: block;
+}
+
+.input-area .bot-keyboard-toggle.is-open {
+	color: var(--accent-color);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Commands (menu list and `/…` suggestions) — floats over the chat           */
+/* -------------------------------------------------------------------------- */
+.bot-commands {
+	position: absolute;
+	left: 16px;
+	right: 16px;
+	bottom: calc(100% - 4px);
+	z-index: 20;
+	display: flex;
+	flex-direction: column;
+	max-height: min(300px, 45vh);
+	overflow-y: auto;
+	padding: 4px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--shadow-large), var(--glass-sheen);
+	animation: botPanelEnter var(--dur) var(--ease-out);
+}
+
+.bot-commands.hidden {
+	display: none;
+}
+
+.bot-command {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	width: 100%;
+	padding: 9px 12px;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: none;
+	color: var(--text-color);
+	font-family: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.bot-command:hover,
+.bot-command.is-active {
+	background: rgba(var(--accent-rgb), 0.12);
+}
+
+.bot-command-name {
+	flex-shrink: 0;
+	color: var(--accent-color);
+	font-size: var(--font-size-base);
+	font-weight: 600;
+}
+
+.bot-command-description {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Inline results (`@bot query`) — floats over the chat like the commands      */
+/* -------------------------------------------------------------------------- */
+.inline-results {
+	position: absolute;
+	left: 16px;
+	right: 16px;
+	bottom: calc(100% - 4px);
+	z-index: 21;
+	max-height: min(360px, 50vh);
+	overflow-y: auto;
+	padding: 4px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--shadow-large), var(--glass-sheen);
+	animation: botPanelEnter var(--dur) var(--ease-out);
+}
+
+.inline-results.hidden {
+	display: none;
+}
+
+.inline-results.is-loading {
+	opacity: 0.7;
+}
+
+.inline-results-header {
+	padding: 6px 10px 4px;
+	color: var(--text-muted-color);
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+
+.inline-results-loading,
+.inline-results-empty {
+	display: flex;
+	justify-content: center;
+	padding: 18px;
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+}
+
+.inline-results-switch {
+	width: 100%;
+	margin-bottom: 4px;
+	padding: 9px 12px;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: rgba(var(--accent-rgb), 0.12);
+	color: var(--accent-color);
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	text-align: center;
+	cursor: pointer;
+}
+
+.inline-results-switch:hover {
+	background: rgba(var(--accent-rgb), 0.2);
+}
+
+.inline-results-list {
+	display: flex;
+	flex-direction: column;
+}
+
+.inline-result-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 7px 10px;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: none;
+	color: var(--text-color);
+	font-family: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.inline-result-row:hover,
+.inline-result-row.is-active {
+	background: rgba(var(--accent-rgb), 0.12);
+}
+
+.inline-result-thumb {
+	position: relative;
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	background: rgba(var(--accent-rgb), 0.14) center / cover no-repeat;
+}
+
+.inline-result-letter {
+	color: var(--accent-color);
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+}
+
+.inline-result-thumb.is-loaded .inline-result-letter {
+	display: none;
+}
+
+.inline-result-text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.inline-result-title,
+.inline-result-description {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.inline-result-title {
+	font-size: var(--font-size-base);
+	font-weight: 600;
+}
+
+.inline-result-description {
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+}
+
+.inline-results-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+	gap: 4px;
+}
+
+.inline-result-tile {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 1;
+	overflow: hidden;
+	padding: 0;
+	border: 2px solid transparent;
+	border-radius: var(--radius-sm);
+	background: var(--shimmer-base) center / cover no-repeat;
+	cursor: pointer;
+}
+
+.inline-result-tile:hover,
+.inline-result-tile.is-active {
+	border-color: var(--accent-color);
+}
+
+.inline-result-tile video {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reply keyboard (under the composer)                                         */
+/* -------------------------------------------------------------------------- */
+.bot-reply-keyboard {
+	max-height: min(280px, 40vh);
+	margin-top: 8px;
+	overflow-y: auto;
+	animation: botPanelEnter var(--dur) var(--ease-out);
+}
+
+.bot-reply-keyboard.hidden {
+	display: none;
+}
+
+.reply-keyboard {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.reply-keyboard-row {
+	display: flex;
+	gap: 6px;
+}
+
+.reply-keyboard-button {
+	min-height: 46px;
+	font-size: var(--font-size-base);
+}
+
+.reply-keyboard.is-resized .reply-keyboard-button {
+	min-height: 38px;
+	padding-block: 6px;
+}
+
+@keyframes botPanelEnter {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+/* -------------------------------------------------------------------------- */
+/* START / RESTART                                                             */
+/* -------------------------------------------------------------------------- */
+.bot-start-bar {
+	padding: 10px 16px 14px;
+}
+
+.bot-start-bar.hidden {
+	display: none;
+}
+
+.bot-start-button {
+	width: 100%;
+	height: 46px;
+	border: none;
+	border-radius: var(--radius-lg);
+	background: var(--brand-gradient);
+	box-shadow: var(--glow-sm);
+	color: rgb(var(--white-rgb));
+	font-family: inherit;
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	cursor: pointer;
+	transition: transform var(--dur) var(--ease-spring), box-shadow var(--dur) var(--ease-out);
+}
+
+.bot-start-button:hover:not(:disabled) {
+	box-shadow: var(--glow);
+	transform: translateY(-1px);
+}
+
+.bot-start-button:disabled {
+	opacity: 0.7;
+	cursor: default;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Intro ("What can this bot do?")                                             */
+/* -------------------------------------------------------------------------- */
+.bot-intro-card {
+	width: min(360px, 100%);
+	overflow: hidden;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-lg);
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--shadow-medium), var(--glass-sheen);
+	pointer-events: auto;
+}
+
+.bot-intro-media {
+	aspect-ratio: 16 / 9;
+	background: var(--shimmer-base);
+}
+
+.bot-intro-media.is-loaded {
+	aspect-ratio: auto;
+	background: none;
+}
+
+.bot-intro-media img,
+.bot-intro-media video {
+	display: block;
+	width: 100%;
+	max-height: 260px;
+	object-fit: cover;
+}
+
+.bot-intro-title {
+	padding: 14px 16px 4px;
+	color: var(--text-color);
+	font-size: var(--font-size-base);
+	font-weight: 600;
+}
+
+.bot-intro-text {
+	padding: 0 16px 16px;
+	color: var(--text-color);
+	font-size: var(--font-size-base);
+	line-height: 1.45;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+	max-height: 320px;
+	overflow-y: auto;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Dialog bodies: location, direct-link app confirmation                      */
+/* -------------------------------------------------------------------------- */
+.location-picker {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.location-picker-row {
+	display: flex;
+	gap: 10px;
+}
+
+.location-picker-field {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.location-picker-label {
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+}
+
+.location-picker-error {
+	color: var(--error-color);
+	font-size: var(--font-size-sm);
+}
+
+.location-picker-device {
+	display: inline-flex;
+	align-self: flex-start;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	background: none;
+	color: var(--accent-color);
+	font-family: inherit;
+	font-size: var(--font-size-sm);
+	cursor: pointer;
+}
+
+.location-picker-device:hover:not(:disabled) {
+	background: rgba(var(--accent-rgb), 0.1);
+}
+
+.location-picker-device:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.location-picker-device svg {
+	width: 16px;
+	height: 16px;
+}
+
+.bot-app-confirm {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.bot-app-confirm-option {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--text-color);
+	font-size: var(--font-size-sm);
+	cursor: pointer;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Narrow screens                                                              */
+/* -------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+	.message-item.has-inline-keyboard .message-content {
+		min-width: min(240px, 100%);
+	}
+
+	.input-area .bot-menu-btn {
+		max-width: 36%;
+		padding: 0 10px;
+	}
+
+	.bot-commands {
+		left: 8px;
+		right: 8px;
+	}
+}

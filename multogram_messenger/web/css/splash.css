@@ -1,0 +1,948 @@
+/* Messenger - Splash & Launcher Screens */
+
+/* ========================================================================== */
+/* Pre-Splash and Splash Screens - Initial loading screens */
+/* ========================================================================== */
+.pre-splash-screen {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 10001;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 50%, var(--primary-color) 100%);
+	animation: pre-splash-background 3s ease-in-out infinite alternate;
+}
+
+@keyframes pre-splash-background {
+	0% {
+		background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 50%, var(--primary-color) 100%);
+	}
+
+	100% {
+		background: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 50%, var(--secondary-color) 100%);
+	}
+}
+
+.splash-screen {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	background-color: var(--primary-color);
+	background-image: var(--app-backdrop);
+	background-repeat: no-repeat;
+	background-size: cover;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 10000;
+	transition: opacity var(--transition-slow);
+}
+
+.pre-splash-screen.fade-out {
+	opacity: 0;
+	transition: opacity 0.8s ease-out;
+}
+
+.splash-screen.fade-out {
+	opacity: 0;
+	transition: opacity 0.5s ease-out;
+}
+
+.app.fade-in {
+	opacity: 0;
+	animation: fadeInApp 0.3s ease-in forwards;
+}
+
+@keyframes fadeInApp {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.splash-content {
+	text-align: center;
+	max-width: 300px;
+	transition: max-width var(--transition-slow) var(--ease-out);
+}
+
+/* A startup failure carries a headline, an explanation and a disclosure —
+   none of which fit the width a progress bar needs. */
+.splash-content:has(.splash-error:not(.hidden)) {
+	max-width: 420px;
+}
+
+.splash-logo {
+	margin-bottom: 20px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+}
+
+/* The full mark (64px is above the 48px threshold). Loading is the one
+   state the mark glows in — brand rules keep glow for work in progress. */
+.logo-icon {
+	width: 64px;
+	height: 64px;
+	filter: drop-shadow(0 4px 14px rgba(var(--accent-rgb), 0.45));
+}
+
+/* The wordmark takes the brand ramp itself — clipping the gradient to the
+   glyphs is what ties the loading screen to the accent surfaces the app is
+   about to reveal. */
+.splash-logo h1 {
+	font-size: var(--font-size-xl);
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	color: var(--accent-color);
+	background: var(--brand-gradient);
+	-webkit-background-clip: text;
+	background-clip: text;
+	-webkit-text-fill-color: transparent;
+}
+
+.splash-progress {
+	width: 100%;
+}
+
+.progress-bar {
+	width: 100%;
+	height: 4px;
+	background: rgba(var(--accent-rgb), var(--surface-fill));
+	border: 1px solid var(--hairline-color);
+	border-radius: var(--radius-pill);
+	overflow: hidden;
+	margin-bottom: 12px;
+}
+
+.progress-fill {
+	height: 100%;
+	background: var(--brand-gradient-line);
+	border-radius: inherit;
+	box-shadow: var(--glow-sm);
+	width: 0%;
+	transition: width var(--transition-normal);
+}
+
+.progress-text {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+	transition: color var(--transition-normal);
+}
+
+/* Startup failure. The bar and its caption switch tone so the surface
+   stops reading as "still loading"; the explanation itself goes to the
+   banner below, which is the only part that carries detail. */
+.progress-text.is-error {
+	color: var(--error-color);
+	font-weight: 600;
+}
+
+.progress-fill.is-error {
+	background: var(--error-color);
+	box-shadow: none;
+}
+
+.splash-error {
+	display: block;
+	width: 100%;
+	margin-top: 16px;
+	text-align: left;
+}
+
+@keyframes pulse {
+
+	0%,
+	100% {
+		transform: scale(1);
+	}
+
+	50% {
+		transform: scale(1.05);
+	}
+}
+
+/* ========================================================================== */
+/* Launcher Screen - Session manager */
+/* ========================================================================== */
+.launcher-screen {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--primary-color);
+	background-image: var(--app-backdrop);
+	background-repeat: no-repeat;
+	background-size: cover;
+	z-index: 9000;
+	padding: 32px 16px;
+	overflow-y: auto;
+}
+
+.launcher-screen.hidden {
+	display: none;
+}
+
+.launcher-card {
+	width: 100%;
+	max-width: min(1040px, 95vw);
+	background-color: var(--glass-bg);
+	background-image: var(--glass-wash);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-xl);
+	padding: 24px 24px 20px;
+	box-shadow: var(--shadow-xl), var(--glass-sheen);
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	max-height: calc(100vh - 64px);
+}
+
+.launcher-card.is-compact {
+	max-width: min(560px, 95vw);
+}
+
+/* Header --------------------------------------------------------------------- */
+.launcher-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.launcher-brand {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 0;
+}
+
+/* The compact mark (44px is below the 48px threshold). */
+.launcher-logo {
+	width: 44px;
+	height: 44px;
+}
+
+.launcher-brand-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.launcher-header h1 {
+	font-size: var(--font-size-xl);
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	color: var(--text-color);
+	margin: 0;
+	line-height: 1.1;
+}
+
+.launcher-subtitle {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+	margin: 2px 0 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.launcher-close {
+	flex-shrink: 0;
+}
+
+/* Failure slot --------------------------------------------------------------- */
+/* Both launcher slots host a `Banner` (css/states.css); they only reserve
+   the row, and collapse via the `hidden` class the component toggles. */
+.launcher-error {
+	display: block;
+	width: 100%;
+}
+
+/* Views ---------------------------------------------------------------------- */
+.launcher-view {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	min-height: 0;
+}
+
+.launcher-view.hidden {
+	display: none;
+}
+
+/* Toolbar -------------------------------------------------------------------- */
+.launcher-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.launcher-search {
+	position: relative;
+	flex: 1;
+	display: flex;
+	align-items: center;
+}
+
+.launcher-search input {
+	width: 100%;
+	padding: 9px 34px 9px 36px;
+	background-color: var(--field-bg);
+	background-image: var(--surface-gradient);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	color: var(--text-color);
+	font-size: var(--font-size-sm);
+	box-shadow: var(--field-inset);
+	transition: var(--transition-web);
+}
+
+.launcher-search input:hover {
+	border-color: var(--surface-border-color-hover);
+}
+
+.launcher-search input:focus {
+	outline: none;
+	border-color: var(--accent-color);
+	background-image: var(--surface-gradient-hover);
+	box-shadow: var(--field-inset), var(--focus-ring);
+}
+
+.launcher-search-icon {
+	position: absolute;
+	left: 12px;
+	color: var(--text-muted-color);
+	pointer-events: none;
+}
+
+.launcher-search-clear {
+	position: absolute;
+	right: 6px;
+	background: transparent;
+	border: none;
+	color: var(--text-muted-color);
+	cursor: pointer;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.launcher-search-clear:hover {
+	background: rgba(var(--accent-rgb), var(--surface-fill-hover));
+	color: var(--accent-color);
+}
+
+.launcher-search-clear.hidden {
+	display: none;
+}
+
+.launcher-sort {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.launcher-sort-icon {
+	position: absolute;
+	left: 10px;
+	color: var(--text-muted-color);
+	pointer-events: none;
+}
+
+.launcher-sort select {
+	appearance: none;
+	-webkit-appearance: none;
+	background-color: var(--field-bg);
+	background-image: var(--surface-gradient);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	color: var(--text-color);
+	font-size: var(--font-size-sm);
+	padding: 9px 14px 9px 32px;
+	cursor: pointer;
+	box-shadow: var(--field-inset);
+	transition: var(--transition-web);
+}
+
+/* The dropdown that takes the native list's place keeps clear of the icon too. */
+.launcher-sort .dropdown-toggle {
+	padding-left: 34px;
+}
+
+.launcher-sort select:hover {
+	border-color: var(--surface-border-color-hover);
+}
+
+.launcher-sort select:focus {
+	outline: none;
+	border-color: var(--accent-color);
+	box-shadow: var(--field-inset), var(--focus-ring);
+}
+
+/* Filters -------------------------------------------------------------------- */
+.launcher-filters {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.launcher-filter-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 12px;
+	background: transparent;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-pill);
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+	font-weight: 500;
+	cursor: pointer;
+	transition: var(--transition-web);
+}
+
+.launcher-filter-chip:hover {
+	background: var(--surface-gradient-hover), var(--surface-color);
+	border-color: var(--surface-border-color-hover);
+	color: var(--text-color);
+}
+
+.launcher-filter-chip.active {
+	background: var(--brand-gradient);
+	border-color: transparent;
+	color: rgb(var(--white-rgb));
+	box-shadow: var(--glow-sm);
+}
+
+.launcher-filter-count {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	background: rgba(var(--white-rgb), 0.10);
+	color: inherit;
+	border-radius: var(--radius-pill);
+	font-size: 11px;
+	font-weight: 600;
+}
+
+.launcher-filter-chip:not(.active) .launcher-filter-count {
+	background: var(--surface-color);
+	color: var(--text-muted-color);
+}
+
+/* Sessions grid -------------------------------------------------------------- */
+.launcher-sessions {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+	gap: 8px;
+	max-height: min(520px, 60vh);
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding: 4px;
+	margin: 0 -4px;
+	scroll-padding: 8px;
+	scrollbar-gutter: stable;
+}
+
+.launcher-sessions-count {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	text-align: center;
+	min-height: 16px;
+	letter-spacing: 0.2px;
+}
+
+.launcher-session {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius);
+	background: var(--surface-gradient), var(--surface-color);
+	cursor: pointer;
+	transition: var(--transition-web);
+	text-align: left;
+	color: var(--text-color);
+	font: inherit;
+	width: 100%;
+	min-width: 0;
+}
+
+.launcher-session:hover {
+	background: var(--surface-gradient-hover), var(--surface-color);
+	border-color: var(--surface-border-color-hover);
+	transform: translateY(-2px);
+	box-shadow: var(--shadow-medium), var(--glow-sm);
+}
+
+.launcher-session:focus-visible {
+	outline: 2px solid var(--accent-color);
+	outline-offset: 2px;
+}
+
+.launcher-session.is-loading {
+	opacity: 0.75;
+	pointer-events: none;
+}
+
+.launcher-session.is-loading .launcher-session-avatar::after {
+	content: '';
+	position: absolute;
+	inset: -3px;
+	border: 2px solid var(--accent-color);
+	border-right-color: transparent;
+	border-radius: 50%;
+	animation: launcher-spin 0.8s linear infinite;
+}
+
+@keyframes launcher-spin {
+	to { transform: rotate(360deg); }
+}
+
+.launcher-session-avatar {
+	position: relative;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	overflow: visible;
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--surface-alt-color);
+	font-weight: 600;
+	font-size: 14px;
+	color: rgb(var(--white-rgb));
+}
+
+.launcher-session-avatar img,
+.launcher-session-avatar > span,
+.launcher-session-avatar .avatar-initial {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	overflow: hidden;
+}
+
+.launcher-session-avatar img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.launcher-session-avatar .status-dot {
+	position: absolute;
+	bottom: -1px;
+	right: -1px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--text-muted-color);
+	border: 2px solid var(--surface-color);
+}
+
+.launcher-session-avatar .status-dot.online { background: var(--success-color); }
+.launcher-session-avatar .status-dot.error  { background: var(--error-color); }
+
+.launcher-session-info {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	padding-right: 4px;
+}
+
+.launcher-session-name {
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	line-height: 1.25;
+}
+
+.launcher-session-meta {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.launcher-session-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 10px;
+	padding: 1px 6px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--text-muted-rgb), 0.16);
+	color: var(--text-muted-color);
+	white-space: nowrap;
+	text-transform: uppercase;
+	letter-spacing: 0.4px;
+	font-weight: 600;
+	width: max-content;
+	margin-top: 2px;
+}
+
+.launcher-session-status.error {
+	background: rgba(var(--error-rgb), 0.16);
+	color: var(--error-color);
+}
+
+.launcher-session-actions {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	display: flex;
+	gap: 2px;
+	opacity: 0;
+	transform: translateX(2px);
+	transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.launcher-session:hover .launcher-session-actions,
+.launcher-session:focus-within .launcher-session-actions {
+	opacity: 1;
+	transform: translateX(0);
+}
+
+.launcher-session-action {
+	width: 22px;
+	height: 22px;
+	border-radius: var(--radius-sm);
+	border: none;
+	background: rgba(var(--primary-rgb), 0.55);
+	color: var(--text-muted-color);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.launcher-session-action:hover {
+	background: rgba(var(--accent-rgb), 0.2);
+	color: var(--text-color);
+}
+
+.launcher-session-action.is-danger:hover {
+	background: rgba(var(--error-rgb), 0.2);
+	color: var(--error-color);
+}
+
+.launcher-empty {
+	text-align: center;
+	padding: 30px 16px;
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+	background: var(--surface-gradient);
+	border: 1px dashed var(--surface-border-color);
+	border-radius: var(--radius);
+}
+
+.launcher-empty-title {
+	font-size: var(--font-size-base);
+	color: var(--text-color);
+	margin-bottom: 4px;
+	font-weight: 500;
+}
+
+/* Actions -------------------------------------------------------------------- */
+.launcher-actions {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+
+.launcher-actions .btn {
+	flex: 1;
+	min-width: 130px;
+}
+
+/* Add view ------------------------------------------------------------------- */
+.launcher-add-header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+
+.launcher-add-title {
+	font-size: var(--font-size-lg);
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.launcher-form {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	overflow-y: auto;
+	max-height: 60vh;
+	padding-right: 4px;
+}
+
+.launcher-form .form-group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+}
+
+.launcher-form .form-group label {
+	margin: 0;
+	font-weight: 500;
+}
+
+.launcher-form .form-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+
+.launcher-form label {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+	font-weight: 500;
+}
+
+.launcher-form label .required { color: var(--error-color); }
+.launcher-form label .muted    { color: var(--text-muted-color); font-weight: 400; }
+
+.launcher-form input,
+.launcher-form select,
+.launcher-form textarea {
+	width: 100%;
+	padding: 9px 12px;
+	background: var(--surface-gradient), var(--surface-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--border-radius-small);
+	color: var(--text-color);
+	font-size: var(--font-size-sm);
+	font-family: inherit;
+	transition: var(--transition-web);
+	resize: vertical;
+}
+
+.launcher-form input:focus,
+.launcher-form select:focus,
+.launcher-form textarea:focus {
+	outline: none;
+	border-color: var(--accent-color);
+	background: var(--surface-gradient-hover), var(--surface-color);
+	box-shadow: var(--focus-ring);
+}
+
+.launcher-form .input-with-action {
+	display: flex;
+	gap: 6px;
+}
+
+.launcher-form .input-with-action input {
+	flex: 1;
+	min-width: 0;
+}
+
+.launcher-form .input-action-btn {
+	flex-shrink: 0;
+	padding: 8px 12px;
+	font-size: var(--font-size-sm);
+}
+
+.launcher-form .form-hint {
+	font-size: var(--font-size-xs);
+	color: var(--text-muted-color);
+	min-height: 14px;
+}
+
+.launcher-form .form-hint.is-ok { color: var(--success-color); }
+.launcher-form .form-hint.is-warn { color: var(--warning-color); }
+.launcher-form .form-hint.is-err { color: var(--error-color); }
+
+/* Proxy block: a self-contained card-style group that visually separates
+   the structured proxy fields from the rest of the form. The switcher
+   sits in the header so the user can disable the block without erasing
+   the underlying values. */
+.launcher-proxy {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px 14px 14px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--border-radius-medium, 10px);
+	background: var(--surface-gradient);
+	transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.launcher-proxy.is-enabled {
+	border-color: rgba(var(--accent-rgb), 0.45);
+	background: rgba(var(--accent-rgb), 0.05);
+}
+
+.launcher-proxy-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.launcher-proxy-heading {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.launcher-proxy-icon {
+	color: var(--text-muted-color);
+	flex-shrink: 0;
+}
+
+.launcher-proxy.is-enabled .launcher-proxy-icon {
+	color: var(--accent-color);
+}
+
+/* Where the proxy came from: taken out of the account's .json, or offered. */
+.launcher-proxy-note {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 2px 10px;
+	margin-top: -4px;
+}
+
+.launcher-proxy-note.hidden,
+.launcher-proxy-note-apply.hidden {
+	display: none;
+}
+
+.launcher-proxy-note .form-hint {
+	min-height: 0;
+	overflow-wrap: anywhere;
+}
+
+.launcher-proxy-note-apply {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent-color);
+	font: inherit;
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.launcher-proxy-note-apply:hover {
+	text-decoration: underline;
+}
+
+.launcher-proxy-note-apply:focus-visible {
+	outline: none;
+	border-radius: 4px;
+	box-shadow: var(--focus-ring);
+}
+
+.launcher-proxy-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	animation: launcher-proxy-fade-in 180ms ease-out;
+}
+
+@keyframes launcher-proxy-fade-in {
+	from { opacity: 0; transform: translateY(-4px); }
+	to   { opacity: 1; transform: translateY(0); }
+}
+
+.launcher-proxy-fields .form-group label {
+	font-size: var(--font-size-xs);
+}
+
+.launcher-proxy-fields .hidden {
+	display: none;
+}
+
+/* Re-skin the native controls so the dropdown / number / checkbox
+   enhancements inherit the launcher form palette consistently. */
+.launcher-proxy-fields .dropdown-toggle {
+	width: 100%;
+}
+
+.launcher-proxy-fields .number-input {
+	width: 100%;
+}
+
+/* Switcher label sits flush against the heading; the visible "Use proxy"
+   text shouldn't compete with it visually when disabled. */
+.launcher-proxy-header .checkbox-label-text {
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+}
+
+.launcher-proxy.is-enabled .checkbox-label-text {
+	color: var(--text-color);
+}
+
+/* Accessibility helper ------------------------------------------------------- */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	clip: rect(0 0 0 0);
+	overflow: hidden;
+}
+
+/* Responsive ----------------------------------------------------------------- */
+@media (max-width: 520px) {
+	.launcher-card {
+		padding: 18px 16px 14px;
+		border-radius: var(--radius-lg);
+	}
+
+	.launcher-toolbar {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.launcher-form .form-row {
+		grid-template-columns: 1fr;
+	}
+
+	.launcher-proxy-header {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
+	}
+}

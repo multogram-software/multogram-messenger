@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "multogram-messenger"
+description = "Open-source Telegram client for multiple accounts: Telethon and Pyrogram .session files, a proxy for each account, voice messages to text"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "THIRD_PARTY.md"]
+keywords = ["telegram", "telegram-client", "multi-account", "messenger", "mtproto", "telethon", "pyrogram", "session", "proxy", "speech-to-text"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications :: Chat",
+]
+dependencies = [
+    "aiohttp>=3.9,<4",
+    "pycryptodome>=3.20",
+    "python-socks>=2.5",
+    "TgCrypto-pyrofork>=1.2.7",
+    "Pillow>=10",
+    "phonenumbers>=8.13",
+    "tzdata",
+    # Speech to text. Only where a ready library exists: elsewhere the messenger
+    # works without it instead of asking for a compiler.
+    "transcribe-cpp>=0.6,<0.7; (sys_platform == 'win32' and platform_machine == 'AMD64') or sys_platform == 'darwin' or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64'))",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyflakes>=3"]
+
+[project.scripts]
+multogram-messenger = "multogram_messenger.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/multogram-software/multogram-messenger"
+Changelog = "https://github.com/multogram-software/multogram-messenger/blob/main/CHANGELOG.md"
+Issues = "https://github.com/multogram-software/multogram-messenger/issues"
+
+[tool.hatch.version]
+path = "multogram_messenger/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["multogram_messenger"]
+
+[tool.hatch.build.targets.sdist]
+include = ["multogram_messenger", "scripts", "tests", "README.md", "README.ru.md", "LICENSE", "THIRD_PARTY.md", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

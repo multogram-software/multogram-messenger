@@ -1,0 +1,106 @@
+# A tag builds and publishes the release: applications for three systems, the
+# Python package, checksums and the notes from CHANGELOG.md.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:            # a trial build: everything but publishing
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64 }
+          # Older than macos-latest: what is built there opens on more Macs.
+          - { os: macos-15, name: macos-arm64 }
+          - { os: macos-15-intel, name: macos-x64 }
+          - { os: ubuntu-22.04, name: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: The tag matches the version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "v$(python -c 'import multogram_messenger as m; print(m.__version__)')" = "$GITHUB_REF_NAME"
+      - run: pip install . pyinstaller
+      - run: pyinstaller --noconfirm packaging/messenger.spec
+      - run: python packaging/pack.py ${{ matrix.name }}
+      - name: The packed application starts, the installer installs and updates
+        run: python packaging/try_out.py
+      - name: A picture of its window, for systems we do not have at hand
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            xvfb-run -a -s "-screen 0 1360x900x24" python packaging/try_out.py look.png
+          else
+            python packaging/try_out.py look.png
+          fi
+      - name: The tests on an Apple chip, which check.yml does not have
+        if: matrix.name == 'macos-arm64'
+        run: |
+          pip install .[dev]
+          python -m pytest -q
+      - uses: actions/upload-artifact@v5
+        with:
+          name: look-${{ matrix.name }}
+          path: look.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v5
+        with:
+          name: app-${{ matrix.name }}
+          path: dist/packed/*
+          if-no-files-found: error
+
+  package:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pipx run build --outdir dist/packed
+      - uses: actions/upload-artifact@v5
+        with:
+          name: app-python
+          path: dist/packed/*
+
+  publish:
+    needs: [build, package]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write           # signs where and from what the files were built
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: app-*
+          path: files
+          merge-multiple: true
+      - run: cd files && sha256sum * > SHA256SUMS
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: files/*
+      - name: Publish
+        env:
+          # With a token of the account the release is published in its name.
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          python scripts/notes.py "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --title "${GITHUB_REF_NAME#v}" --notes-file notes.md

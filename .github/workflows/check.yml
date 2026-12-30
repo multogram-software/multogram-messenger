@@ -1,0 +1,47 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
+        python: ["3.10", "3.13"]
+        # Free Macs are scarce, those with Apple chips above all: the tests run
+        # on one of these when the release is built, see release.yml.
+        exclude:
+          - { os: macos-15-intel, python: "3.10" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e .[dev]
+      - run: python -m pytest -q
+      - name: The list of Telegram versions and the tables in the READMEs are current
+        run: |
+          python scripts/surface.py --check
+          python scripts/layers.py --check
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Every script of the page parses
+        run: find multogram_messenger/web/js multogram_messenger/standalone -name '*.js' -print0 | xargs -0 -n1 node --check

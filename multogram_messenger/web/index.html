@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multogram Messenger</title>
+    <link rel="icon" type="image/svg+xml" href="img/brand/multogram-messenger-mark-brand-compact.svg" />
+
+    <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="css/brand.css" />
+    <link rel="stylesheet" href="css/splash.css" />
+    <link rel="stylesheet" href="css/panels.css" />
+    <link rel="stylesheet" href="css/chat.css" />
+    <link rel="stylesheet" href="css/media.css" />
+    <link rel="stylesheet" href="css/widgets.css" />
+    <link rel="stylesheet" href="css/modals.css" />
+    <link rel="stylesheet" href="css/states.css" />
+    <link rel="stylesheet" href="css/search.css" />
+    <link rel="stylesheet" href="css/context-menu.css" />
+    <link rel="stylesheet" href="css/components.css" />
+    <link rel="stylesheet" href="css/emoji.css" />
+    <link rel="stylesheet" href="css/themes.css" />
+    <link rel="stylesheet" href="css/media-viewer.css" />
+    <link rel="stylesheet" href="css/popup-chat.css" />
+    <link rel="stylesheet" href="css/comments.css" />
+    <link rel="stylesheet" href="css/account-info.css" />
+    <link rel="stylesheet" href="css/bots.css" />
+    <link rel="stylesheet" href="css/composer.css" />
+    <link rel="stylesheet" href="css/voice.css" />
+    <link rel="stylesheet" href="css/responsive.css" />
+    <link rel="stylesheet" href="standalone/colours.css" />
+    <link rel="stylesheet" href="standalone/standalone.css" />
+  </head>
+  <body>
+    <!-- Pre-Splash Screen (Background only) -->
+    <div id="pre-splash-screen" class="pre-splash-screen">
+      <!-- Empty content - just background -->
+    </div>
+
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="splash-screen hidden">
+      <div class="splash-content">
+        <div class="splash-logo">
+          <span class="logo-icon brand-mark" role="img" aria-label="Messenger"></span>
+          <h1>Messenger</h1>
+        </div>
+        <div class="splash-progress">
+          <div class="progress-bar">
+            <div class="progress-fill" id="splash-progress-fill"></div>
+          </div>
+          <div class="progress-text" id="splash-progress-text" data-i18n="app.initializing">Initializing...</div>
+        </div>
+        <div class="splash-error hidden" id="splash-error"></div>
+      </div>
+    </div>
+
+    <!-- Launcher Screen: session manager (list / add views) -->
+    <div id="launcher-screen" class="launcher-screen hidden">
+      <div class="launcher-card">
+        <!-- Header -->
+        <div class="launcher-header">
+          <div class="launcher-brand">
+            <span class="launcher-logo brand-mark brand-mark--compact" role="img" aria-label="Messenger"></span>
+            <div class="launcher-brand-text">
+              <h1>Messenger</h1>
+              <p class="launcher-subtitle" id="launcher-subtitle" data-i18n="launcher.subtitle">Choose an account to continue</p>
+            </div>
+          </div>
+          <button class="launcher-close btn-icon hidden" id="launcher-close-btn" type="button" data-tooltip="Close" data-i18n-tooltip="modals.close">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Error banner -->
+        <div class="launcher-error hidden" id="launcher-error" role="alert"></div>
+
+        <!-- LIST VIEW -->
+        <div class="launcher-view launcher-list-view" id="launcher-list-view">
+          <div class="launcher-toolbar">
+            <div class="launcher-search">
+              <svg class="launcher-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="launcher-search-input" placeholder="Search by name, phone or username" data-i18n-placeholder="launcher.search_placeholder" autocomplete="off" spellcheck="false" />
+              <button class="launcher-search-clear hidden" id="launcher-search-clear" type="button" data-tooltip="Clear" data-i18n-tooltip="tooltip.clear">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="launcher-sort">
+              <label for="launcher-sort-select" class="visually-hidden" data-i18n="launcher.sort">Sort</label>
+              <svg class="launcher-sort-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18M6 12h12M10 18h4"></path>
+              </svg>
+              <select id="launcher-sort-select" data-tooltip="Sort sessions" data-i18n-tooltip="launcher.sort_sessions">
+                <option value="recent" data-i18n="launcher.sort_recent">Last activity</option>
+                <option value="name" data-i18n="launcher.sort_name">Name (A–Z)</option>
+                <option value="status" data-i18n="launcher.sort_status">Status</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="launcher-filters" id="launcher-filters" role="tablist" data-i18n-aria-label="launcher.filter_status_label" aria-label="Status filter">
+            <button type="button" class="launcher-filter-chip active" data-filter="all" role="tab"><span data-i18n="launcher.filter_all">All</span> <span class="launcher-filter-count" data-count="all">0</span></button>
+            <button type="button" class="launcher-filter-chip" data-filter="online" role="tab"><span data-i18n="launcher.filter_online">Online</span> <span class="launcher-filter-count" data-count="online">0</span></button>
+            <button type="button" class="launcher-filter-chip" data-filter="offline" role="tab"><span data-i18n="launcher.filter_offline">Offline</span> <span class="launcher-filter-count" data-count="offline">0</span></button>
+            <button type="button" class="launcher-filter-chip" data-filter="error" role="tab"><span data-i18n="launcher.filter_error">Error</span> <span class="launcher-filter-count" data-count="error">0</span></button>
+          </div>
+
+          <div class="launcher-sessions" id="launcher-sessions">
+            <!-- Session cards inserted here -->
+          </div>
+
+          <div class="launcher-sessions-count" id="launcher-sessions-count"></div>
+
+          <div class="launcher-actions">
+            <button class="btn btn-primary" id="launcher-add-btn" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span data-i18n="launcher.add_account">Add account</span>
+            </button>
+            <button class="btn btn-secondary" id="launcher-refresh-btn" type="button" data-tooltip="Reload from backend" data-i18n-tooltip="launcher.refresh_tooltip">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>
+              </svg>
+              <span data-i18n="launcher.refresh">Refresh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ADD VIEW -->
+        <div class="launcher-view launcher-add-view hidden" id="launcher-add-view">
+          <div class="launcher-add-header">
+            <button class="btn-icon" id="launcher-add-back" type="button" data-tooltip="Back" data-i18n-tooltip="tooltip.back">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+            </button>
+            <div class="launcher-add-title" id="launcher-add-title" data-i18n="launcher.add_title">Add new session</div>
+          </div>
+
+          <form id="launcher-add-form" class="launcher-form" autocomplete="off">
+            <div class="form-group">
+              <label for="launcher-session-file"><span data-i18n="launcher.session_file_label">Session file</span> <span class="required">*</span></label>
+              <div class="input-with-action">
+                <input type="text" id="launcher-session-file" placeholder="C:/Sessions/account.session" data-i18n-placeholder="launcher.session_file_placeholder" spellcheck="false" required />
+                <button type="button" class="btn btn-secondary input-action-btn" id="launcher-browse-session" data-tooltip="Browse for .session file" data-i18n-tooltip="launcher.session_file_browse">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path>
+                  </svg>
+                  <span data-i18n="launcher.browse">Browse</span>
+                </button>
+              </div>
+              <div class="form-hint" id="launcher-session-file-hint"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="launcher-api-data"><span data-i18n="launcher.api_data_label">API data</span> <span class="required">*</span></label>
+              <div class="input-with-action">
+                <input type="text" id="launcher-api-data" placeholder="C:/Sessions/account.json" data-i18n-placeholder="launcher.api_data_placeholder" spellcheck="false" required />
+                <button type="button" class="btn btn-secondary input-action-btn" id="launcher-browse-api-data" data-tooltip="Browse for .json file" data-i18n-tooltip="launcher.api_data_browse">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"></path>
+                  </svg>
+                  <span data-i18n="launcher.browse">Browse</span>
+                </button>
+              </div>
+              <div class="form-hint" id="launcher-api-data-hint"></div>
+            </div>
+
+            <div class="form-group">
+              <label for="launcher-account-name"><span data-i18n="launcher.display_name_label">Display name</span> <span class="muted" data-i18n="profile.optional">(optional)</span></label>
+              <input type="text" id="launcher-account-name" placeholder="My account" data-i18n-placeholder="launcher.display_name_placeholder" />
+            </div>
+
+            <!-- Proxy block: switcher toggles the structured fields below -->
+            <div class="launcher-proxy" id="launcher-proxy">
+              <div class="launcher-proxy-header">
+                <div class="launcher-proxy-heading">
+                  <svg class="launcher-proxy-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18"></path>
+                  </svg>
+                  <span data-i18n="launcher.proxy">Proxy</span>
+                </div>
+                <label class="checkbox checkbox-label" data-checkbox-variant="switcher">
+                  <input type="checkbox" id="launcher-proxy-enabled" />
+                  <span class="checkbox-label-text" data-i18n="launcher.proxy_use">Use proxy</span>
+                </label>
+              </div>
+              <div class="launcher-proxy-note hidden" id="launcher-proxy-note" role="status">
+                <span class="form-hint" id="launcher-proxy-note-text"></span>
+                <button type="button" class="launcher-proxy-note-apply hidden" id="launcher-proxy-note-apply" data-i18n="launcher.proxy_in_json_apply">Use it</button>
+              </div>
+              <div class="launcher-proxy-fields" id="launcher-proxy-fields" hidden>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="launcher-proxy-type" data-i18n="launcher.proxy_type">Type</label>
+                    <select id="launcher-proxy-type">
+                      <option value="socks5">SOCKS5</option>
+                      <option value="http">HTTP</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="launcher-proxy-port" data-i18n="launcher.proxy_port">Port</label>
+                    <input type="number" id="launcher-proxy-port" min="1" max="65535" step="1" placeholder="1080" data-i18n-placeholder="launcher.proxy_port_placeholder" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="launcher-proxy-host" data-i18n="launcher.proxy_host">Host</label>
+                  <input type="text" id="launcher-proxy-host" placeholder="proxy.example.com" data-i18n-placeholder="launcher.proxy_host_placeholder" spellcheck="false" autocomplete="off" />
+                </div>
+                <div class="form-row launcher-proxy-credentials">
+                  <div class="form-group">
+                    <label for="launcher-proxy-username"><span data-i18n="launcher.proxy_username">Username</span> <span class="muted" data-i18n="profile.optional">(optional)</span></label>
+                    <input type="text" id="launcher-proxy-username" spellcheck="false" autocomplete="off" />
+                  </div>
+                  <div class="form-group">
+                    <label for="launcher-proxy-password"><span data-i18n="launcher.proxy_password">Password</span> <span class="muted" data-i18n="profile.optional">(optional)</span></label>
+                    <input type="password" id="launcher-proxy-password" autocomplete="new-password" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="launcher-account-notes"><span data-i18n="launcher.notes_label">Notes</span> <span class="muted" data-i18n="profile.optional">(optional)</span></label>
+              <textarea id="launcher-account-notes" rows="2" placeholder="Free-form notes stored on the catalogue entry" data-i18n-placeholder="launcher.notes_placeholder"></textarea>
+            </div>
+
+            <div class="form-error hidden" id="launcher-add-error"></div>
+
+            <div class="launcher-actions">
+              <button type="button" class="btn btn-secondary" id="launcher-add-cancel" data-i18n="launcher.cancel">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="launcher-add-submit">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span data-i18n="launcher.start_session">Start session</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app" class="app hidden" data-view="dialogs" data-drawer="closed">
+      <!-- Mobile drawer scrim (only visible when data-drawer="open") -->
+      <div class="left-panel-scrim" id="left-panel-scrim" aria-hidden="true"></div>
+
+      <!-- Left Panel: Accounts -->
+      <div class="left-panel" id="left-panel">
+        <div class="accounts-header">
+          <div class="left-panel-brand" data-tooltip="Messenger" data-tooltip-placement="right">
+            <span class="brand-mark brand-mark--compact brand-mark--themed" role="img" aria-label="Messenger"></span>
+          </div>
+        </div>
+
+        <div class="accounts-list" id="accounts-list">
+          <!-- Account items will be inserted here -->
+        </div>
+
+        <div class="accounts-footer">
+          <button class="btn-icon saved-messages-btn" id="saved-messages-btn" data-tooltip="Saved Messages" data-i18n-tooltip="dialogs.saved_messages" data-tooltip-placement="right">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"></path>
+            </svg>
+          </button>
+          <button class="btn-icon switch-account-btn" id="switch-account-btn" data-tooltip="Switch or add account" data-i18n-tooltip="accounts.switch_or_add" data-tooltip-placement="right">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9"></polyline>
+              <path d="M3 11V9a4 4 0 014-4h14"></path>
+              <polyline points="7 23 3 19 7 15"></polyline>
+              <path d="M21 13v2a4 4 0 01-4 4H3"></path>
+            </svg>
+          </button>
+          <button class="btn-icon settings-btn" id="settings-btn" data-tooltip="Settings" data-i18n-tooltip="settings.title" data-tooltip-placement="right">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06A2 2 0 014.27 16.96l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06A2 2 0 017.04 4.27l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Panel: Dialogs -->
+      <div class="center-panel" id="center-panel">
+        <div class="dialogs-header">
+          <div class="dialogs-header-row">
+            <button
+              type="button"
+              id="dialogs-menu-btn"
+              class="btn-icon mobile-only dialogs-menu-btn"
+              data-tooltip="Open menu"
+              data-i18n-tooltip="accounts.switch_or_add"
+              aria-label="Open menu"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div class="dialogs-search">
+              <input type="text" id="dialogs-search" placeholder="Search conversations" data-i18n-placeholder="dialogs.search" class="search-input" />
+              <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path
+                  d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <div class="dialogs-filter" id="dialogs-filter" role="tablist" aria-label="Chat folders">
+            <!-- Folder tabs are rendered dynamically from get_dialog_filters -->
+          </div>
+        </div>
+
+        <div class="dialogs-container" id="dialogs-container">
+          <div class="dialogs-loading-state" id="dialogs-loading-state" style="display: none" aria-hidden="true">
+            <div class="dialogs-skeleton">
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+              <div class="dialog-skeleton"><div class="dialog-skeleton-avatar"></div><div class="dialog-skeleton-body"><span class="dialog-skeleton-line dialog-skeleton-line-title"></span><span class="dialog-skeleton-line dialog-skeleton-line-preview"></span></div></div>
+            </div>
+          </div>
+          <div class="dialogs-loading-indicator" id="dialogs-loading-indicator" style="display: none">
+            <div class="spinner"></div>
+            <span data-i18n="loading.loading_conversations">Loading conversations...</span>
+          </div>
+          <div class="dialogs-list" id="dialogs-list">
+            <!-- Virtual scrolling container for dialogs -->
+          </div>
+        </div>
+
+        <div class="dialogs-footer">
+          <div class="dialogs-stats" id="dialogs-stats">
+            <!-- Rendered by DialogsComponent in the plural forms of the active language. -->
+            <span class="total-dialogs"></span>
+            <span class="unread-count"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Chat -->
+      <div class="right-panel" id="right-panel">
+        <!-- No Chat Selected State -->
+        <div class="no-chat-state" id="no-chat-state">
+          <div class="no-chat-content">
+            <div class="no-chat-icon">
+              <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+              </svg>
+            </div>
+            <h2 data-i18n="chat.select_chat">Select a chat to start messaging</h2>
+            <p data-i18n="chat.choose_conversation">Choose a conversation from the left panel</p>
+          </div>
+        </div>
+
+        <!-- Chat Interface -->
+        <div class="chat-interface hidden" id="chat-interface">
+          <!-- Chat Header -->
+          <div class="chat-header" id="chat-header">
+            <button
+              type="button"
+              id="chat-back-btn"
+              class="btn-icon mobile-only chat-back-btn"
+              data-tooltip="Back to chats"
+              data-i18n-tooltip="tooltip.back"
+              aria-label="Back to chats"
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+            </button>
+            <div class="chat-avatar" id="chat-avatar"></div>
+            <div class="chat-info">
+              <div class="chat-title" id="chat-title">Chat Title</div>
+              <div class="chat-status" id="chat-status" data-i18n="messages.online">online</div>
+            </div>
+            <div class="chat-actions">
+              <button class="btn-icon search-messages-btn" data-tooltip="Search in chat" data-i18n-tooltip="chat.search_in_chat">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+                  />
+                </svg>
+              </button>
+              <button class="btn-icon chat-menu-btn" data-tooltip="Chat menu" data-i18n-tooltip="chat.chat_menu">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z"
+                  />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages Container -->
+          <div class="messages-container" id="messages-container">
+            <div class="loading-indicator" id="loading-indicator" style="display: none">
+              <div class="spinner"></div>
+              <span data-i18n="loading.loading_messages">Loading messages...</span>
+            </div>
+
+            <div class="messages-list" id="messages-list">
+              <!-- Virtual scrolling container for messages -->
+            </div>
+
+            <!-- Drag-and-drop overlay (files only) -->
+            <div class="attach-drop-overlay hidden" id="attach-drop-overlay">
+              <div class="attach-drop-card">
+                <svg class="attach-drop-icon" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <div class="attach-drop-title" data-i18n="chat.drop_files_to_send">Drop files to send</div>
+                <div class="attach-drop-hint" data-i18n="chat.drop_files_hint">Folders are not supported</div>
+              </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div class="typing-indicator hidden" id="typing-indicator">
+              <div class="typing-avatar"></div>
+              <div class="typing-text">
+                <span class="typing-dots">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </span>
+                <span class="typing-label" data-i18n="messages.typing">typing...</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bot START / RESTART: stands in for the composer of a bot chat
+               that has not been started (or that the account blocked). -->
+          <div class="bot-start-bar hidden" id="bot-start-bar">
+            <button type="button" class="bot-start-button" id="bot-start-button">
+              <span class="bot-start-label" id="bot-start-label" data-i18n="bots.start">Start</span>
+            </button>
+          </div>
+
+          <!-- Message Input -->
+          <div class="message-input-container" id="message-input-container">
+            <!-- Pending attachment preview strip (above the input pill) -->
+            <div class="attach-preview-strip hidden" id="attach-preview-strip"></div>
+
+            <!-- Inline bot results for `@bot query` (InlineResults) -->
+            <div class="inline-results hidden" id="inline-results" role="listbox" data-i18n-aria-label="bots.inline_results" aria-label="Inline results"></div>
+
+            <!-- Bot commands: the menu's list and the `/…` suggestions -->
+            <div class="bot-commands hidden" id="bot-commands" role="listbox" data-i18n-aria-label="bots.commands" aria-label="Bot commands"></div>
+
+            <div class="input-area">
+              <button type="button" class="bot-menu-btn hidden" id="bot-menu-btn" aria-haspopup="listbox" aria-expanded="false">
+                <svg class="bot-menu-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <line x1="4" y1="7" x2="20" y2="7"></line>
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <line x1="4" y1="17" x2="20" y2="17"></line>
+                </svg>
+                <svg class="bot-menu-app-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+                  <path d="M3 9h18"></path>
+                </svg>
+                <span class="bot-menu-label" id="bot-menu-label" data-i18n="bots.menu">Menu</span>
+              </button>
+              <button class="btn-icon attach-btn" data-tooltip="Attach file" data-i18n-tooltip="chat.attach_file">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M16.5,6V17.5A4,4 0 0,1 12.5,21.5A4,4 0 0,1 8.5,17.5V5A2.5,2.5 0 0,1 11,2.5A2.5,2.5 0 0,1 13.5,5V15.5A1,1 0 0,1 12.5,16.5A1,1 0 0,1 11.5,15.5V6H10V15.5A2.5,2.5 0 0,0 12.5,18A2.5,2.5 0 0,0 15,15.5V5A4,4 0 0,0 11,1A4,4 0 0,0 7,5V17.5A5.5,5.5 0 0,0 12.5,23A5.5,5.5 0 0,0 18,17.5V6H16.5Z"
+                  />
+                </svg>
+              </button>
+              <!-- The message field: a rich composer (RichComposer) mounts here. -->
+              <div
+                class="message-input"
+                id="message-input"
+                placeholder="Type a message..."
+                data-i18n-attr="placeholder:messages.type_message"
+                spellcheck="true"
+              ></div>
+
+              <button type="button" class="btn-icon markup-mode-btn" id="markup-mode-btn" aria-haspopup="menu" aria-expanded="false" data-tooltip="Message markup" data-tooltip-placement="top">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 7V5.5h9V7"></path>
+                  <path d="M8.5 5.5V18"></path>
+                  <path d="M6.5 18h4"></path>
+                  <path d="M14 12h6"></path>
+                  <path d="M14 15.5h6"></path>
+                  <path d="M14 19h4"></path>
+                </svg>
+                <span class="markup-mode-badge hidden" aria-hidden="true"></span>
+              </button>
+
+              <button type="button" class="btn-icon bot-keyboard-toggle hidden" id="bot-keyboard-toggle" data-tooltip="Bot keyboard" data-i18n-tooltip="bots.keyboard_show" aria-label="Bot keyboard">
+                <svg class="bot-keyboard-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2.5" y="5.5" width="19" height="13" rx="2.5"></rect>
+                  <path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01M6.5 12.5h.01M17 12.5h.01M9 15.5h6"></path>
+                </svg>
+                <svg class="bot-keyboard-hide-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+              </button>
+              <button class="btn-icon emoji-btn" data-tooltip="Emoji" data-i18n-tooltip="chat.emoji">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M12,2C6.47,2 2,6.47 2,12C2,17.53 6.47,22 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20M8.5,11A1.5,1.5 0 0,1 10,9.5A1.5,1.5 0 0,1 11.5,11A1.5,1.5 0 0,1 10,12.5A1.5,1.5 0 0,1 8.5,11M12.5,11A1.5,1.5 0 0,1 14,9.5A1.5,1.5 0 0,1 15.5,11A1.5,1.5 0 0,1 14,12.5A1.5,1.5 0 0,1 12.5,11M12,17.23C10.25,17.23 8.71,16.5 7.81,15.42L9.23,14C9.68,14.72 10.75,15.23 12,15.23C13.25,15.23 14.32,14.72 14.77,14L16.19,15.42C15.29,16.5 13.75,17.23 12,17.23Z"
+                  />
+                </svg>
+              </button>
+              <button class="send-btn" id="send-btn" data-tooltip="Send message" data-i18n-tooltip="messages.send">
+                <svg class="send-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
+                </svg>
+                <svg class="edit-confirm-icon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 11-11-1.4-1.4z" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- A bot's reply keyboard (BotComposer) -->
+            <div class="bot-reply-keyboard hidden" id="bot-reply-keyboard"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Connection state strip: a standing condition, not a notification,
+           so it lives in the shell instead of the toast stack. -->
+      <div class="app-banner hidden" id="app-banner"></div>
+    </div>
+
+    <!-- Modal: Forward Picker -->
+    <div class="modal hidden" id="forward-modal">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content modal-content-picker">
+        <div class="modal-header">
+          <h3 data-i18n="forward.title">Forward to...</h3>
+          <button class="modal-close" id="forward-close" type="button" data-i18n-aria-label="modals.close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="modal-body modal-body-picker">
+          <div class="forward-search">
+            <input type="text" id="forward-search" class="search-input" placeholder="Search" data-i18n-placeholder="forward.search" spellcheck="false" />
+            <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+            </svg>
+          </div>
+          <div class="forward-filter" id="forward-filter" role="tablist" data-i18n-aria-label="forward.filter_label" aria-label="Forward folders"></div>
+          <div class="forward-list" id="forward-list">
+            <div class="forward-empty" id="forward-empty" style="display: none">
+              <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                </svg>
+              </div>
+              <div class="empty-message" data-i18n="forward.empty">No conversations available</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Account Profile / Privacy -->
+    <div class="modal hidden" id="profile-modal">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content modal-content-tabs">
+        <div class="modal-header">
+          <h3 id="profile-modal-title" data-i18n="profile.title">Account settings</h3>
+          <button class="modal-close" id="profile-close" type="button" data-i18n-aria-label="modals.close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+
+        <div class="modal-tabs" role="tablist" data-i18n-aria-label="profile.tabs_label" aria-label="Account settings tabs">
+          <button type="button" class="modal-tab active" data-tab="profile" role="tab" aria-selected="true" aria-controls="profile-tab-profile">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span data-i18n="profile.tab_profile">Profile</span>
+          </button>
+          <button type="button" class="modal-tab" data-tab="privacy" role="tab" aria-selected="false" aria-controls="profile-tab-privacy">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span data-i18n="profile.tab_privacy">Privacy</span>
+          </button>
+        </div>
+
+        <div class="modal-body modal-body-tabs">
+          <!-- Profile tab -->
+          <section class="modal-tab-panel active" id="profile-tab-profile" role="tabpanel" aria-labelledby="profile-tab-profile-trigger">
+            <div class="profile-identity">
+              <div class="profile-avatar" id="profile-avatar"></div>
+              <div class="profile-identity-meta">
+                <div class="profile-identity-name" id="profile-identity-name">—</div>
+                <div class="profile-identity-handle" id="profile-identity-handle">—</div>
+              </div>
+              <div class="profile-avatar-actions">
+                <button type="button" class="btn btn-secondary" id="profile-photo-pick">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                  </svg>
+                  <span data-i18n="profile.change_photo">Change photo</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-danger-ghost" id="profile-photo-clear" data-i18n="profile.remove_photo">Remove</button>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="profile-first-name"><span data-i18n="profile.first_name">First name</span> <span class="required">*</span></label>
+                <input type="text" id="profile-first-name" maxlength="64" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <label for="profile-last-name"><span data-i18n="profile.last_name">Last name</span> <span class="muted" data-i18n="profile.optional">(optional)</span></label>
+                <input type="text" id="profile-last-name" maxlength="64" autocomplete="off" />
+              </div>
+            </div>
+
+            <div class="form-group" id="profile-username-group" data-state="idle">
+              <label for="profile-username"><span data-i18n="profile.username">Username</span> <span class="muted" data-i18n="profile.optional">(optional)</span></label>
+              <div class="input-with-prefix">
+                <span class="input-prefix">@</span>
+                <input type="text" id="profile-username" maxlength="32" autocomplete="off" spellcheck="false" placeholder="username" data-i18n-placeholder="profile.username_placeholder" />
+                <span class="input-status" id="profile-username-status" aria-hidden="true"></span>
+              </div>
+              <div class="form-hint" id="profile-username-hint" data-i18n="profile.username_hint">
+                5–32 characters: letters, digits, underscores. Must start with a letter.
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="profile-about"><span data-i18n="profile.bio">Bio</span> <span class="muted" data-i18n="profile.optional">(optional)</span></label>
+              <textarea id="profile-about" rows="3" maxlength="70" placeholder="A few words about yourself" data-i18n-placeholder="profile.bio_placeholder"></textarea>
+              <div class="form-hint">
+                <span id="profile-about-counter">0</span><span data-i18n="profile.bio_counter_suffix">/70 characters</span>
+              </div>
+            </div>
+
+            <div class="form-error hidden" id="profile-error"></div>
+          </section>
+
+          <!-- Privacy tab -->
+          <section class="modal-tab-panel" id="profile-tab-privacy" role="tabpanel" aria-labelledby="profile-tab-privacy-trigger" hidden>
+            <div class="privacy-intro">
+              <span data-i18n="privacy.intro">Decide who can see your details and reach you on Telegram.</span>
+              <span data-i18n-html="privacy.intro_full">Changes apply only after you press <strong>Save&nbsp;changes</strong>.</span>
+            </div>
+
+            <div class="privacy-list" id="privacy-list">
+              <!-- Privacy rows are rendered dynamically by ProfileModal -->
+            </div>
+
+            <div class="form-error hidden" id="privacy-error"></div>
+          </section>
+        </div>
+
+        <div class="modal-footer modal-footer-split">
+          <div class="modal-footer-status" id="profile-status"></div>
+          <div class="modal-footer-actions">
+            <button type="button" class="btn btn-secondary" id="profile-cancel" data-i18n="profile.close">Close</button>
+            <button type="button" class="btn btn-primary" id="profile-save">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span data-i18n="profile.save">Save changes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Account Info -->
+    <div class="modal hidden" id="account-info-modal">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content modal-content-account-info" role="dialog" aria-modal="true" aria-labelledby="account-info-name" tabindex="-1" data-autofocus>
+        <button class="modal-close account-info-close" id="account-info-close" type="button" data-i18n-aria-label="modals.close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <div class="modal-body account-info-body" id="account-info-body">
+          <!-- Rendered by AccountInfoModal -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="account-info-done" data-i18n="account_info.done">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Settings -->
+    <div class="modal hidden" id="settings-modal">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content modal-content-settings">
+        <div class="modal-header">
+          <h3 data-i18n="settings.title">Settings</h3>
+          <button class="modal-close" id="settings-close" type="button" data-i18n-aria-label="modals.close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="modal-body">
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <div class="settings-section-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="5"/>
+                  <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+                </svg>
+              </div>
+              <div class="settings-section-meta">
+                <h4 data-i18n="settings.appearance">Appearance</h4>
+                <p class="settings-section-hint" data-i18n="settings.appearance_hint">Pick the look and language of the client.</p>
+              </div>
+            </div>
+            <div class="settings-card">
+              <div class="settings-row">
+                <span class="settings-row-label" data-i18n="settings.language">Language</span>
+                <select id="language-select">
+                  <option value="en">English</option>
+                  <option value="ru">Русский</option>
+                </select>
+              </div>
+              <div class="settings-row">
+                <span class="settings-row-label" data-i18n="settings.theme">Theme</span>
+                <select id="theme-select">
+                  <option value="dark" data-i18n="settings.dark_theme">Dark</option>
+                  <option value="light" data-i18n="settings.light_theme">Light</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <div class="settings-section-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+              </div>
+              <div class="settings-section-meta">
+                <h4 data-i18n="settings.performance">Performance</h4>
+                <p class="settings-section-hint" data-i18n="settings.performance_hint">Toggle visual effects that affect rendering speed.</p>
+              </div>
+            </div>
+            <div class="settings-card">
+              <label class="settings-row settings-row-switch" data-checkbox-variant="switcher">
+                <span class="settings-row-text">
+                  <span class="settings-row-label" data-i18n="settings.animated_emoji">Animated custom emoji</span>
+                  <span class="settings-row-hint" data-i18n="settings.animated_emoji_hint">Play premium animated emoji in messages and reactions.</span>
+                </span>
+                <input type="checkbox" id="play-animated-emoji" checked />
+              </label>
+              <label class="settings-row settings-row-switch" data-checkbox-variant="switcher">
+                <span class="settings-row-text">
+                  <span class="settings-row-label" data-i18n="settings.animated_stickers">Animated stickers</span>
+                  <span class="settings-row-hint" data-i18n="settings.animated_stickers_hint">Play animated stickers in conversations.</span>
+                </span>
+                <input type="checkbox" id="play-animated-stickers" checked />
+              </label>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <div class="settings-section-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <circle cx="12" cy="10" r="3"/>
+                  <path d="M6.17 18.34a7 7 0 0 1 11.66 0"/>
+                </svg>
+              </div>
+              <div class="settings-section-meta">
+                <h4 data-i18n="settings.profiles_stories">Profile photos</h4>
+                <p class="settings-section-hint" data-i18n="settings.profiles_stories_hint">How profile photos are shown.</p>
+              </div>
+            </div>
+            <div class="settings-card">
+              <div class="settings-row">
+                <span class="settings-row-text">
+                  <span class="settings-row-label" data-i18n="settings.avatar_mode">Profile photos</span>
+                  <span class="settings-row-hint" data-i18n="settings.avatar_mode_hint">Photos load only for chats on screen, a few KB each, and are kept in the cache.</span>
+                </span>
+                <select id="avatar-mode">
+                  <option value="off" data-i18n="settings.avatar_mode_off">Off</option>
+                  <option value="preview" data-i18n="settings.avatar_mode_preview">Blurred previews</option>
+                  <option value="full" data-i18n="settings.avatar_mode_full">Photos</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <div class="settings-section-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                  <circle cx="8.5" cy="8.5" r="1.5"/>
+                  <polyline points="21 15 16 10 5 21"/>
+                </svg>
+              </div>
+              <div class="settings-section-meta">
+                <h4 data-i18n="settings.media">Media loading</h4>
+                <p class="settings-section-hint" data-i18n="settings.media_hint">Control when and how media is downloaded.</p>
+              </div>
+            </div>
+            <div class="settings-card">
+              <label class="settings-row settings-row-switch" data-checkbox-variant="switcher">
+                <span class="settings-row-text">
+                  <span class="settings-row-label" data-i18n="settings.auto_load_media">Auto-load media</span>
+                  <span class="settings-row-hint" data-i18n="settings.auto_load_media_hint">Fetch attachments automatically as messages arrive.</span>
+                </span>
+                <input type="checkbox" id="auto-load-media" checked />
+              </label>
+              <label class="settings-row settings-row-switch" data-checkbox-variant="switcher">
+                <span class="settings-row-text">
+                  <span class="settings-row-label" data-i18n="settings.load_on_intersection">Load when visible</span>
+                  <span class="settings-row-hint" data-i18n="settings.load_on_intersection_hint">Defer media until tiles enter the viewport.</span>
+                </span>
+                <input type="checkbox" id="load-on-intersection" checked />
+              </label>
+              <div class="settings-row">
+                <span class="settings-row-label" data-i18n="settings.list_thumb_size">Preview quality</span>
+                <select id="list-thumb-size">
+                  <option value="preview" data-i18n="settings.list_thumb_preview">Preview (~100px)</option>
+                  <option value="small" selected data-i18n="settings.list_thumb_small">Small (320px)</option>
+                  <option value="medium" data-i18n="settings.list_thumb_medium">Medium (640px)</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="voice-settings">
+            <div class="settings-section-head">
+              <div class="settings-section-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="3" width="6" height="11" rx="3"/>
+                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/>
+                  <path d="M12 18v3"/>
+                </svg>
+              </div>
+              <div class="settings-section-meta">
+                <h4 data-i18n="voice.settings.title">Voice</h4>
+                <p class="settings-section-hint" data-i18n="voice.settings.hint">Voice messages and speech to text. Speech is recognised on this computer.</p>
+              </div>
+            </div>
+            <div class="settings-card">
+              <div class="settings-row hidden" id="voice-microphone-row">
+                <span class="settings-row-label" data-i18n="voice.settings.microphone">Microphone</span>
+                <select id="voice-microphone">
+                  <option value="" data-i18n="voice.settings.microphone_default">System default</option>
+                </select>
+              </div>
+              <div id="speech-settings" class="hidden">
+                <div class="settings-row">
+                  <span class="settings-row-text">
+                    <span class="settings-row-label" data-i18n="voice.settings.language">Speech language</span>
+                    <span class="settings-row-hint" data-i18n="voice.settings.language_hint">Automatic: by the language of the chat.</span>
+                  </span>
+                  <select id="speech-language">
+                    <option value="auto" data-i18n="voice.settings.language_auto">Automatic</option>
+                  </select>
+                </div>
+                <div class="speech-packs-title" data-i18n="voice.settings.packs">Language packs</div>
+                <div id="speech-packs"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section">
+            <div class="settings-section-head">
+              <div class="settings-section-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                  <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+                  <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                </svg>
+              </div>
+              <div class="settings-section-meta">
+                <h4 data-i18n="settings.cache">Cache</h4>
+                <p class="settings-section-hint" data-i18n="settings.cache_hint">Inspect and free space used by downloaded media.</p>
+              </div>
+            </div>
+            <div class="cache-stats" id="cache-stats" aria-live="polite">
+              <div class="cache-stats-row">
+                <span class="cache-stats-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+                  </svg>
+                </span>
+                <span class="cache-stats-label" data-i18n="settings.cache_size">On disk</span>
+                <span class="cache-stats-value" id="cache-stats-disk">—</span>
+              </div>
+              <div class="cache-stats-row">
+                <span class="cache-stats-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                  </svg>
+                </span>
+                <span class="cache-stats-label" data-i18n="settings.cache_count">Files</span>
+                <span class="cache-stats-value" id="cache-stats-count">—</span>
+              </div>
+              <div class="cache-stats-row">
+                <span class="cache-stats-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>
+                    <rect x="9" y="9" width="6" height="6"/>
+                    <line x1="9" y1="2" x2="9" y2="4"/>
+                    <line x1="15" y1="2" x2="15" y2="4"/>
+                    <line x1="9" y1="20" x2="9" y2="22"/>
+                    <line x1="15" y1="20" x2="15" y2="22"/>
+                    <line x1="20" y1="9" x2="22" y2="9"/>
+                    <line x1="20" y1="14" x2="22" y2="14"/>
+                    <line x1="2" y1="9" x2="4" y2="9"/>
+                    <line x1="2" y1="14" x2="4" y2="14"/>
+                  </svg>
+                </span>
+                <span class="cache-stats-label" data-i18n="settings.cache_memory">In memory</span>
+                <span class="cache-stats-value" id="cache-stats-memory">—</span>
+              </div>
+            </div>
+            <div class="settings-card">
+              <div class="settings-row">
+                <span class="settings-row-label" data-i18n="settings.cache_auto_clear">Auto-clear cache</span>
+                <select id="cache-auto-clear-mode">
+                  <option value="never" data-i18n="settings.cache_auto_never">Never</option>
+                  <option value="60" data-i18n="settings.cache_auto_1h">Every 1 hour</option>
+                  <option value="360" data-i18n="settings.cache_auto_6h">Every 6 hours</option>
+                  <option value="1440" data-i18n="settings.cache_auto_24h">Every 24 hours</option>
+                  <option value="custom" data-i18n="settings.cache_auto_custom">Custom…</option>
+                </select>
+              </div>
+              <label class="settings-row hidden" id="cache-auto-clear-custom-row" for="cache-auto-clear-custom">
+                <span class="settings-row-label" data-i18n="settings.cache_auto_clear_custom">Custom interval (minutes)</span>
+                <input type="number" id="cache-auto-clear-custom" min="1" max="10080" step="1" value="30" />
+              </label>
+            </div>
+            <div class="cache-actions">
+              <button type="button" class="btn btn-secondary" id="cache-refresh-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"/>
+                  <polyline points="1 20 1 14 7 14"/>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                </svg>
+                <span data-i18n="settings.cache_refresh">Refresh</span>
+              </button>
+              <button type="button" class="btn btn-danger" id="cache-clear-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                <span data-i18n="settings.cache_clear">Clear cache</span>
+              </button>
+            </div>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-primary" id="settings-save" data-i18n="modals.save">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Emoji Picker -->
+    <div class="emoji-picker" id="emoji-picker">
+      <div class="emoji-categories">
+        <button class="emoji-category active" data-category="smileys">😀</button>
+        <button class="emoji-category" data-category="people">👋</button>
+        <button class="emoji-category" data-category="nature">🌟</button>
+        <button class="emoji-category" data-category="food">🍎</button>
+        <button class="emoji-category" data-category="travel">🚗</button>
+        <button class="emoji-category" data-category="activities">⚽</button>
+        <button class="emoji-category" data-category="objects">💡</button>
+        <button class="emoji-category" data-category="symbols">❤️</button>
+      </div>
+      <div class="emoji-grid" id="emoji-grid">
+        <!-- Emoji will be loaded here -->
+      </div>
+    </div>
+
+    <!-- JavaScript Libraries -->
+    <script src="js/lib/jquery-3.6.0.min.js"></script>
+    <script src="js/lib/emoji-mart.js"></script>
+    <script src="js/lib/lottie.min.js"></script>
+    <script src="js/lib/message-disintegrate.js"></script>
+    <script src="js/lib/media-viewer.js"></script>
+    <script src="js/lib/tiptap.bundle.js"></script>
+
+    <!-- Core Scripts -->
+    <script src="js/core/constants.js"></script>
+    <script src="js/core/state-store.js"></script>
+    <script src="js/core/utils.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/datetime.js"></script>
+    <script src="js/core/message-links.js"></script>
+    <script src="js/core/links.js"></script>
+    <script src="js/core/markup.js"></script>
+    <script src="js/core/local-files.js"></script>
+    <script src="js/core/error-presenter.js"></script>
+    <script src="js/core/privacy-rules.js"></script>
+    <script src="js/core/websocket.js"></script>
+
+    <!-- UI Scripts -->
+    <script src="js/ui/splash.js"></script>
+    <script src="js/ui/avatar-generator.js"></script>
+    <script src="js/ui/avatar-loader.js"></script>
+    <script src="js/ui/emoji-processor.js"></script>
+    <script src="js/ui/message-processor.js"></script>
+    <script src="js/ui/message-preview.js"></script>
+    <script src="js/ui/media-cache.js"></script>
+    <script src="js/ui/media-loader.js"></script>
+    <script src="js/ui/playback-controller.js"></script>
+    <script src="js/ui/custom-emoji.js"></script>
+    <script src="js/ui/sticker-renderer.js"></script>
+    <script src="js/ui/menu-placement.js"></script>
+    <script src="js/ui/reaction-picks.js"></script>
+    <script src="js/ui/quick-reaction-picker.js"></script>
+    <script src="js/ui/comment-button.js"></script>
+    <script src="js/ui/bot-keyboard.js"></script>
+    <script src="js/ui/rich-composer.js"></script>
+
+    <!-- UI Components -->
+    <script src="js/ui/components/tooltip.js"></script>
+    <script src="js/ui/components/dialog.js"></script>
+    <script src="js/ui/components/toast.js"></script>
+    <script src="js/ui/components/feedback-parts.js"></script>
+    <script src="js/ui/components/state-view.js"></script>
+    <script src="js/ui/components/banner.js"></script>
+    <script src="js/ui/components/form-controls.js"></script>
+    <script src="js/ui/components/dropdown.js"></script>
+    <script src="js/ui/components/checkbox.js"></script>
+    <script src="js/ui/components/radio.js"></script>
+    <script src="js/ui/components/number.js"></script>
+    <script src="js/ui/components/modals.js"></script>
+    <script src="js/ui/components/forward-picker.js"></script>
+    <script src="js/ui/components/message-search.js"></script>
+    <script src="js/ui/components/link-navigator.js"></script>
+    <script src="js/ui/components/message-selection.js"></script>
+    <script src="js/ui/components/location-picker.js"></script>
+    <script src="js/ui/components/markup-mode.js"></script>
+
+    <!-- Voice: recording, voice messages, speech to text.
+         (js/voice/capture-processor.js is loaded by VoiceRecorder itself.) -->
+    <script src="js/voice/ogg-opus.js"></script>
+    <script src="js/voice/voice-sound.js"></script>
+    <script src="js/voice/voice-recorder.js"></script>
+    <script src="js/voice/speech-language.js"></script>
+    <script src="js/voice/speech.js"></script>
+    <script src="js/voice/speech-pack-view.js"></script>
+    <script src="js/voice/speech-setup.js"></script>
+    <script src="js/voice/speech-settings.js"></script>
+    <script src="js/voice/voice-composer.js"></script>
+    <script src="js/voice/voice-transcripts.js"></script>
+
+    <!-- Components -->
+    <script src="js/components/accounts.js"></script>
+    <script src="js/components/outgoing-messages.js"></script>
+    <script src="js/components/dialogs.js"></script>
+    <script src="js/components/file-attach.js"></script>
+    <script src="js/components/read-sync.js"></script>
+    <script src="js/components/chat.js"></script>
+    <script src="js/components/profile-modal.js"></script>
+    <script src="js/components/account-info.js"></script>
+    <script src="js/components/context-menu.js"></script>
+    <script src="js/components/popup-chat.js"></script>
+    <script src="js/components/comments-thread.js"></script>
+    <script src="js/components/post-counters.js"></script>
+    <script src="js/components/bot-actions.js"></script>
+    <script src="js/components/bot-composer.js"></script>
+    <script src="js/components/inline-results.js"></script>
+    <script src="js/components/launcher.js"></script>
+
+    <!-- What a browser has instead of a desktop shell -->
+    <script src="standalone/texts.js"></script>
+    <script src="standalone/shell.js"></script>
+    <script src="standalone/sign-in.js"></script>
+    <script src="standalone/sponsored.js"></script>
+    <script src="standalone/layers.js"></script>
+
+    <!-- Main Application -->
+    <script src="js/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,545 @@
+/* Messenger - Widgets (Buttons, Scroll-Down, Forms, Settings, Avatars) */
+
+/* ========================================================================== */
+/* Buttons - General button styles */
+/* ========================================================================== */
+.btn {
+	padding: 9px 18px;
+	border: none;
+	border-radius: var(--radius);
+	font-size: var(--font-size-base);
+	font-weight: 500;
+	letter-spacing: 0.005em;
+	cursor: pointer;
+	transition: var(--transition-web);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	text-decoration: none;
+	/* Trim the flash of blue on tap in Chromium/WebKit; the press state
+	   below is the deliberate feedback. */
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* Web-interface button lift — every solid button rises on hover and
+   settles on press, with the shadow tracking the motion. */
+.btn:hover:not(:disabled) {
+	transform: translateY(-2px);
+	box-shadow: var(--shadow-medium);
+}
+
+.btn:active:not(:disabled) {
+	transform: translateY(0);
+	box-shadow: var(--shadow-small);
+}
+
+.btn:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring-strong);
+}
+
+/* Primary action: the shared brand gradient, so a confirm button, an outgoing
+   bubble and the open conversation are recognisably the same accent event.
+   Hover deepens the ramp and widens the coloured light rather than swapping
+   the fill for a flat darker shade. */
+.btn-primary {
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	box-shadow: var(--glow-sm);
+}
+
+.btn-primary:hover:not(:disabled) {
+	background: var(--brand-gradient-hover);
+	box-shadow: var(--glow);
+}
+
+.btn-secondary {
+	background: var(--surface-gradient), var(--surface-color);
+	color: var(--text-color);
+	border: 1px solid var(--surface-border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+	background: var(--surface-gradient-hover), var(--surface-color);
+	border-color: var(--surface-border-color-hover);
+	box-shadow: var(--shadow-small);
+}
+
+.btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+	box-shadow: none;
+}
+
+.btn-icon {
+	width: 32px;
+	height: 32px;
+	border: none;
+	background: transparent;
+	border-radius: 50%;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted-color);
+	transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+		transform var(--dur) var(--ease-spring);
+	-webkit-tap-highlight-color: transparent;
+}
+
+.btn-icon:hover {
+	background: rgba(var(--accent-rgb), var(--surface-fill-hover));
+	color: var(--accent-color);
+	transform: scale(1.08);
+}
+
+.btn-icon:active {
+	transform: scale(0.94);
+}
+
+.btn-icon:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring);
+}
+
+.send-btn {
+	width: 32px;
+	height: 32px;
+	border: none;
+	background: var(--brand-gradient);
+	border-radius: 50%;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: rgb(var(--white-rgb));
+	transition: transform var(--dur) var(--ease-spring), box-shadow var(--dur) var(--ease-out);
+	flex-shrink: 0;
+	box-shadow: var(--glow-sm);
+	-webkit-tap-highlight-color: transparent;
+}
+
+.send-btn:hover {
+	transform: scale(1.08);
+	box-shadow: var(--glow);
+}
+
+.send-btn:active {
+	transform: scale(0.95);
+}
+
+.send-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+	transform: none;
+	box-shadow: none;
+}
+
+/* ========================================================================== */
+/* Scroll Down Button - Navigate to latest messages */
+/* ========================================================================== */
+.scroll-down-button {
+	position: absolute;
+	bottom: 16px;
+	right: 16px;
+	z-index: 100;
+	background-color: var(--glass-bg);
+	background-image: var(--surface-gradient);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--surface-border-color);
+	border-radius: 50%;
+	width: 40px;
+	height: 40px;
+	cursor: pointer;
+	opacity: 1;
+	box-shadow: var(--shadow-medium), var(--glass-sheen);
+	transition: opacity var(--dur) var(--ease-out), transform var(--dur) var(--ease-spring),
+		background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out),
+		color var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted-color);
+}
+
+.scroll-down-button:hover {
+	background-image: var(--surface-gradient-active);
+	border-color: var(--surface-border-color-hover);
+	color: var(--accent-color);
+	transform: translateY(-2px);
+	box-shadow: var(--glow), var(--glass-sheen);
+}
+
+.scroll-down-button:active {
+	transform: translateY(0) scale(0.95);
+}
+
+.scroll-down-button.invisible {
+	opacity: 0;
+	transform: translateY(8px) scale(0.92);
+	pointer-events: none;
+}
+
+.scroll-down-icon {
+	color: currentColor;
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+
+.unread-badge {
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	background: var(--brand-gradient);
+	color: rgb(var(--white-rgb));
+	border: 2px solid var(--primary-color);
+	border-radius: var(--radius-pill);
+	min-width: 18px;
+	height: 18px;
+	font-size: 10px;
+	font-weight: 700;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 5px;
+	box-shadow: var(--glow-sm);
+	transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.unread-badge.hidden {
+	display: none;
+}
+
+.unread-badge.pulse-animation {
+	animation: unreadPulse 0.6s ease-in-out;
+}
+
+@keyframes unreadPulse {
+	0% {
+		transform: scale(1);
+		box-shadow: 0 2px 4px rgba(var(--black-rgb), 0.2);
+	}
+
+	50% {
+		transform: scale(1.25);
+		box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.5);
+	}
+
+	100% {
+		transform: scale(1);
+		box-shadow: 0 2px 4px rgba(var(--black-rgb), 0.2);
+	}
+}
+
+/* ========================================================================== */
+/* Forms - Styles for form elements */
+/* ========================================================================== */
+.form-group {
+	margin-bottom: 20px;
+}
+
+.form-group label {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 500;
+	color: var(--text-color);
+	font-size: var(--font-size-sm);
+}
+
+/* Fields are recessed, not raised: an actual surface colour plus an inset
+   shadow, so they read as holes you type into rather than as more floating
+   cards. Every field-like control in the app lands on the same three tokens
+   (`--field-bg` / `--surface-gradient` / `--field-inset`). */
+.form-group input,
+.form-group textarea,
+.form-group select {
+	width: 100%;
+	padding: 10px 12px;
+	background-color: var(--field-bg);
+	background-image: var(--surface-gradient);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius);
+	color: var(--text-color);
+	font-size: var(--font-size-base);
+	box-shadow: var(--field-inset);
+	transition: var(--transition-web);
+}
+
+.form-group input:hover,
+.form-group textarea:hover,
+.form-group select:hover {
+	border-color: var(--surface-border-color-hover);
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+	outline: none;
+	border-color: var(--accent-color);
+	background-image: var(--surface-gradient-hover);
+	box-shadow: var(--field-inset), var(--focus-ring);
+}
+
+.form-group textarea {
+	min-height: 80px;
+	resize: vertical;
+}
+
+/* Form-level failure slot. The strip itself is drawn by `Banner`
+   (css/states.css), so this only reserves the row — an empty slot is
+   collapsed by the `hidden` class the component toggles. */
+.form-error {
+	display: block;
+	width: 100%;
+}
+
+.no-accounts-message {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 16px 8px;
+	color: var(--text-muted-color);
+	text-align: center;
+}
+
+.no-accounts-icon {
+	font-size: 28px;
+}
+
+.no-accounts-text {
+	font-size: var(--font-size-sm);
+	opacity: 0.85;
+}
+
+.no-accounts-cta {
+	margin-top: 4px;
+	padding: 6px 12px;
+	font-size: var(--font-size-sm);
+	color: rgb(var(--white-rgb));
+	background: var(--brand-gradient);
+	box-shadow: var(--glow-sm);
+	border: none;
+	border-radius: var(--border-radius-small);
+	cursor: pointer;
+	transition: opacity var(--transition-fast);
+}
+
+.no-accounts-cta:hover {
+	opacity: 0.9;
+}
+
+.checkbox-label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+}
+
+.checkbox-label input[type="checkbox"] {
+	width: auto;
+	margin: 0;
+}
+
+/* ========================================================================== */
+/* Settings - Styles for settings sections */
+/* ========================================================================== */
+.settings-section h4 {
+	margin-bottom: 12px;
+	font-size: var(--font-size-base);
+	font-weight: 600;
+	color: var(--text-color);
+}
+
+.settings-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+}
+
+.settings-row select {
+	min-width: 160px;
+}
+
+.cache-stats {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 12px;
+	background: var(--surface-gradient), var(--surface-color);
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--border-radius);
+}
+
+.cache-stats-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+}
+
+.cache-stats-label {
+	color: var(--text-muted-color);
+	font-size: var(--font-size-sm);
+}
+
+.cache-stats-value {
+	color: var(--text-color);
+	font-variant-numeric: tabular-nums;
+	font-weight: 500;
+	font-size: var(--font-size-sm);
+}
+
+.cache-actions {
+	display: flex;
+	gap: 8px;
+	margin-top: 12px;
+	justify-content: flex-end;
+}
+
+.cache-actions .btn-danger {
+	background: rgba(var(--avatar-red-rgb), 0.15);
+	color: var(--error-soft-color);
+	border: 1px solid rgba(var(--avatar-red-rgb), 0.4);
+}
+
+.cache-actions .btn-danger:hover {
+	background: rgba(var(--avatar-red-rgb), 0.25);
+	border-color: rgba(var(--avatar-red-rgb), 0.6);
+}
+
+/* ========================================================================== */
+/* Avatar Components - Styles for avatars */
+/* ========================================================================== */
+.avatar-initial {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	font-weight: 500;
+	color: rgb(var(--white-rgb));
+	text-transform: uppercase;
+}
+
+.account-avatar-img,
+.dialog-avatar-img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	border-radius: 50%;
+}
+
+/* Profile photo layer (see AvatarLoader). A tile marked with
+   `data-avatar-id` takes its photo as an overlay: the loader owns one rule
+   per photo that sets the image and lifts the opacity, so the photo fades
+   in over the initials — on every tile of that peer at once — and the
+   initials stay underneath until it has loaded. */
+.avatar-initial[data-avatar-id] {
+	position: relative;
+	overflow: hidden;
+}
+
+.avatar-initial[data-avatar-id]::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background-position: center;
+	background-size: cover;
+	background-repeat: no-repeat;
+	opacity: 0;
+	transition: opacity var(--dur) var(--ease-out);
+	pointer-events: none;
+}
+
+.avatar-initial[data-color="0"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-red-color));
+}
+
+.avatar-initial[data-color="1"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-orange-color));
+}
+
+.avatar-initial[data-color="2"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-violet-color));
+}
+
+.avatar-initial[data-color="3"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-green-color));
+}
+
+.avatar-initial[data-color="4"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-cyan-color));
+}
+
+.avatar-initial[data-color="5"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-blue-color));
+}
+
+.avatar-initial[data-color="6"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-pink-color));
+}
+
+.avatar-initial[data-color="default"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, var(--avatar-violet-color));
+}
+
+.avatar-initial[data-color="archive"] {
+	background: linear-gradient(rgb(var(--white-rgb)) -300%, rgb(var(--avatar-archive-rgb)));
+}
+
+/* Saved Messages avatar — used for the current account's self chat.
+   Renders the bookmark glyph centered on the standard blue
+   (`data-color="5"`) avatar background, mirroring the official
+   Telegram look. */
+.avatar-initial.avatar-saved {
+	color: rgb(var(--white-rgb));
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.avatar-initial.avatar-saved .saved-messages-icon {
+	width: 60%;
+	height: 60%;
+	display: block;
+}
+
+.dialog-item.dialog-saved-messages .dialog-username {
+	display: none;
+}
+
+/* Deleted Account placeholder — flat grey ghost tile. The peer no
+   longer exists on Telegram's side, so we never resolve a photo or
+   colored initial; the icon is the entire avatar. */
+.avatar-initial.avatar-deleted {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: linear-gradient(135deg, rgb(var(--avatar-deleted-from-rgb)), rgb(var(--avatar-deleted-to-rgb)));
+	color: rgb(var(--white-rgb));
+}
+
+.avatar-initial.avatar-deleted .deleted-account-icon {
+	width: 65%;
+	height: 65%;
+	display: block;
+}
+
+.dialog-item.dialog-deleted .dialog-username {
+	display: none;
+}
+
+.dialog-item.dialog-deleted .title-text {
+	color: var(--text-muted-color);
+	font-style: italic;
+}
