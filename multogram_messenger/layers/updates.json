@@ -1,4 +1,9 @@
 {
  "release": "1.0.2",
- "layers": null
+ "layers": {
+  "format": 1,
+  "key": "m2026",
+  "payload": "{\"format\":1,\"serial\":2,\"issued_at\":\"2026-12-31T17:18:55.115Z\",\"kind\":\"messenger-layers\",\"android\":{\"13.4.2\":236,\"13.4.3\":236,\"13.4.4\":236,\"13.4.6\":237},\"desktop\":{\"7.5.0\":236,\"7.5.1\":236,\"7.5.2\":237,\"7.5.3\":237,\"7.5.4\":237,\"7.6.0\":239},\"current\":{\"ios\":236,\"macos\":236},\"layers\":{}}",
+  "signature": "082Ld7jY2Ks8L6eI-m_YHkZDaVVobowQhuq0MI_pOPPP6iLqrQxhT_NTZcP91bkn83JznWF9Z0WpgwBLxpQQDw"
+ }
 }
