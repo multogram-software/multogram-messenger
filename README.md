@@ -171,7 +171,7 @@ Telegram updates its API often, and each version of its apps speaks its own laye
 
 | API layers | Telegram for Android | Telegram Desktop | Updated |
 | --- | --- | --- | --- |
-| 221–239 | 12.3.0–13.4.6 | 6.4.0–7.6.0 | 2026-12-31 |
+| 221–239 | 12.3.0–13.4.6 | 6.4.0–7.6.0 | 2027-01-01 |
 
 <!-- layers:end -->
 
