@@ -24,7 +24,7 @@ ICON = {'win32': 'icon.ico', 'darwin': 'icon.icns'}.get(sys.platform)
 SPEECH = [(str(file), 'transcribe_cpp_native/_native')
           for file in Path(find_spec('transcribe_cpp_native').origin).parent.glob('_native/*')
           if 'vulkan' not in file.name and file.suffix != '.json']
-SPEECH += collect_dynamic_libs('wasmtime')
+SPEECH += collect_dynamic_libs('wasmtime', search_patterns=['*.dll', '*.dylib', '*.so'])
 
 a = Analysis(
     [str(Path(SPECPATH) / 'start.py')],
