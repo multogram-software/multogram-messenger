@@ -1,26 +1,24 @@
 """Speech to text with the pack that is needed.
 
-One piece of sound at a time, on a thread of its own: the messenger uses several
-cores, two at once would only slow each other down. The model takes most of a
-gigabyte of memory, so it is let go after a few minutes without work.
+One piece of sound at a time, on a thread of its own: a model uses several
+cores, two at once would only slow each other down. Some take most of a
+gigabyte of memory, so a model is let go after a few minutes without work.
 """
 
 from __future__ import annotations
 
 import array
 import logging
-import os
-import re
 import sys
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, Dict, Optional
+from typing import Dict, Iterable, Optional
 
 from multogram_messenger.telegram.speech.catalog import Pack
 from multogram_messenger.telegram.speech.errors import SpeechError
-from multogram_messenger.telegram.speech.library import Library
+from multogram_messenger.telegram.speech.runtime import Model, Runtime
 
 log = logging.getLogger(__name__)
 
@@ -29,10 +27,6 @@ SAMPLE_RATE = 16_000
 MAX_SECONDS = 60
 #: How long a model stays in memory without work.
 IDLE_SECONDS = 180
-
-#: A model that names the language it heard puts it in front of the text.
-_LANGUAGE_NOTE = re.compile(r'^\s*language\s+\w+\s*(?:<asr_text>)?\s*', re.IGNORECASE)
-_MARKS = re.compile(r'<[^<>]{1,40}>')
 
 
 class _Job:
@@ -45,27 +39,24 @@ class _Job:
 
 class Recognizer:
 
-    def __init__(self, library: Callable[[], Optional[Path]] = Library().path,
-                 idle_seconds: float = IDLE_SECONDS):
-        self._library = library
+    def __init__(self, runtimes: Iterable[Runtime], idle_seconds: float = IDLE_SECONDS):
+        self._runtimes = {runtime.name: runtime for runtime in runtimes}
         self._idle_seconds = idle_seconds
         self._worker = ThreadPoolExecutor(1, thread_name_prefix='speech')
         self._lock = threading.Lock()
         self._jobs: Dict[str, _Job] = {}
         self._running: Optional[_Job] = None
-        self._engine = None
-        self._problem: Optional[str] = None
         self._loaded: Optional[Pack] = None
-        self._model = self._session = None
+        self._model: Optional[Model] = None
         self._idle: Optional[threading.Timer] = None
         self._used_at = 0.0
 
     # ------------------------------------------------------------ requests
 
-    def problem(self) -> Optional[str]:
-        """Why nothing can be recognised here, or None when it can."""
-        self._import()
-        return self._problem
+    def problem(self, pack: Pack) -> Optional[str]:
+        """Why this pack cannot be used here, or None when it can."""
+        runtime = self._runtimes.get(pack.runtime)
+        return runtime.problem() if runtime else f'Nothing here runs {pack.runtime} models'
 
     def submit(self, pack: Pack, path: Path, sound: bytes,
                language: Optional[str], job_id: str) -> 'Future[str]':
@@ -87,8 +78,8 @@ class Recognizer:
             if job is None:
                 return
             job.cancelled = True
-            if self._running is job and self._session is not None:
-                self._session.cancel()
+            if self._running is job and self._model is not None:
+                self._model.cancel()
         self._answer(job, error=SpeechError('SPEECH_CANCELLED', 'Stopped'))
 
     def release(self, pack: Optional[Pack] = None) -> None:
@@ -136,20 +127,12 @@ class Recognizer:
             if job.cancelled:
                 raise SpeechError('SPEECH_CANCELLED', 'Stopped')
             self._running = job
-        hint = {'language': language} if language and pack.needs_language else {}
-        errors = self._engine.errors
         try:
-            text = self._session.run(samples, **hint).text
-        except errors.Aborted as exc:
-            raise SpeechError('SPEECH_CANCELLED', 'Stopped') from exc
-        except errors.OutputTruncated as exc:
-            text = getattr(getattr(exc, 'partial_result', None), 'text', '') or ''
-        except errors.InputTooShort:
-            text = ''
-        except errors.TranscribeError as exc:
+            text = self._model.run(samples, language)
+        except SpeechError as exc:
             if job.cancelled:
                 raise SpeechError('SPEECH_CANCELLED', 'Stopped') from exc
-            raise SpeechError('SPEECH_FAILED', str(exc)) from exc
+            raise
         finally:
             with self._lock:
                 self._running = None
@@ -157,53 +140,26 @@ class Recognizer:
             self._arm_idle()
         if job.cancelled:
             raise SpeechError('SPEECH_CANCELLED', 'Stopped')
-        return _MARKS.sub(' ', _LANGUAGE_NOTE.sub('', text)).strip()
-
-    def _import(self):
-        if self._engine is not None or self._problem is not None:
-            return self._engine
-        try:
-            library = self._library()
-            if library is not None:
-                os.environ.setdefault('TRANSCRIBE_LIBRARY', str(library))
-            import transcribe_cpp
-            # It reports every model and every piece to the console otherwise.
-            transcribe_cpp.set_log_callback(
-                lambda _level, message: log.debug('%s', message.rstrip()))
-            self._engine = transcribe_cpp
-        except Exception as exc:             # a missing package or a refused library
-            self._problem = f'{type(exc).__name__}: {exc}'
-            log.warning('Speech recognition is off: %s', self._problem)
-        return self._engine
+        return text
 
     def _load(self, pack: Pack, path: Path) -> None:
         if self._loaded is pack:
             return
-        engine = self._import()
-        if engine is None:
-            raise SpeechError('SPEECH_UNAVAILABLE', self._problem or 'No engine')
+        if problem := self.problem(pack):
+            raise SpeechError('SPEECH_UNAVAILABLE', problem)
         self._unload(None)
         started = time.monotonic()
-        try:
-            model = engine.Model(str(path), backend='cpu')
-        except engine.errors.ModelFileNotFound as exc:
-            raise SpeechError('SPEECH_PACK_MISSING', str(exc)) from exc
-        except engine.errors.ModelLoadError as exc:
-            raise SpeechError('SPEECH_PACK_BROKEN', str(exc)) from exc
-        except engine.errors.TranscribeError as exc:
-            raise SpeechError('SPEECH_FAILED', str(exc)) from exc
-        session = model.session(n_threads=_threads())
+        model = self._runtimes[pack.runtime].open(pack, path)
         with self._lock:
-            self._model, self._session, self._loaded = model, session, pack
+            self._model, self._loaded = model, pack
         log.info('Language pack %s loaded in %.1f s', pack.id, time.monotonic() - started)
 
     def _unload(self, pack: Optional[Pack]) -> None:
         if self._loaded is None or (pack is not None and self._loaded is not pack):
             return
         with self._lock:
-            model, session = self._model, self._session
-            self._model = self._session = self._loaded = None
-        session.close()
+            model = self._model
+            self._model = self._loaded = None
         model.close()
 
     # ------------------------------------------------------------ idleness
@@ -224,12 +180,6 @@ class Recognizer:
     def _unload_if_idle(self) -> None:
         if time.monotonic() - self._used_at >= self._idle_seconds * 0.9:
             self._unload(None)
-
-
-def _threads() -> int:
-    """Half of the cores, four at most. The threads wait for each other, so on a
-    busy computer one more of them slows all the others down."""
-    return max(1, min(4, (os.cpu_count() or 4) // 2))
 
 
 def _samples(sound: bytes) -> array.array:

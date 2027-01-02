@@ -3,6 +3,7 @@ for the recognition library answers at once."""
 
 import array
 import base64
+import gzip
 import hashlib
 import http.server
 import struct
@@ -12,11 +13,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from multogram_messenger import paths
+from multogram_messenger import paths, tinyasr
 from multogram_messenger.telegram.actions import media_cache
-from multogram_messenger.telegram.speech import recognizer, store
+from multogram_messenger.telegram.speech import store
 from multogram_messenger.telegram.speech.catalog import PACKS
+from multogram_messenger.telegram.speech.errors import SpeechError
 from multogram_messenger.telegram.speech.store import PackStore
+from multogram_messenger.telegram.speech.transcribe import TranscribeRuntime
 from test_server import ask, serve, signed_in
 
 SOUND = base64.b64encode(array.array('h', [0, 16384, -16384] * 1600).tobytes()).decode()
@@ -41,8 +44,8 @@ def library(monkeypatch):
     model = SimpleNamespace(session=lambda n_threads: Session(), close=lambda: None)
     stand_in = SimpleNamespace(Model=lambda path, backend: model,
                                errors=SimpleNamespace(**errors))
-    monkeypatch.setattr(recognizer.Recognizer, '_import',
-                        lambda self: setattr(self, '_engine', stand_in) or stand_in)
+    monkeypatch.setattr(TranscribeRuntime, '_import',
+                        lambda self: setattr(self, '_module', stand_in) or stand_in)
     return heard
 
 
@@ -50,7 +53,9 @@ def test_speech_becomes_text(tmp_path, library):
     async def scenario(browser, url):
         ws = await signed_in(browser, url)
         status = (await ask(ws, 'web_speech_status'))['data']
-        assert status['available'] and [p['state'] for p in status['packs']] == ['absent'] * 3
+        assert status['available']
+        assert [p['state'] for p in status['packs']] == ['absent'] * len(tinyasr.PACKS + PACKS)
+        assert status['packs'][0]['model'] == 'TinyASR'      # what a new user is offered
         piece = {'pack': 'asia', 'language': 'hi', 'sound': SOUND}
         refused = await ask(ws, 'web_speech_recognize', piece)
         assert refused['error']['code'] == 'SPEECH_PACK_MISSING' and not library
@@ -64,6 +69,30 @@ def test_speech_becomes_text(tmp_path, library):
         assert (await ask(ws, 'web_speech_remove', {'pack': 'asia'}))['success']
         assert not (paths.SPEECH_DIR / pack.file).exists()
     serve(scenario, tmp_path)
+
+
+def test_tinyasr_runs_here_and_knows_its_packs(tmp_path):
+    """Without a pack, but with the library itself: it has to run to refuse one."""
+    runtime = tinyasr.TinyAsrRuntime()
+    assert runtime.problem() is None
+    file = tmp_path / 'pack.tzf.gz'
+    for content in (b'not compressed', gzip.compress(b'not a model')):
+        file.write_bytes(content)
+        with pytest.raises(SpeechError) as refused:
+            runtime.open(tinyasr.PACKS[0], file)
+        assert refused.value.code == 'SPEECH_PACK_BROKEN'
+    with pytest.raises(SpeechError) as missing:
+        runtime.open(tinyasr.PACKS[0], tmp_path / 'nothing')
+    assert missing.value.code == 'SPEECH_PACK_MISSING'
+
+
+def test_every_pack_is_one_of_its_kind():
+    packs = tinyasr.PACKS + PACKS
+    assert len({pack.id for pack in packs}) == len({pack.sha256 for pack in packs}) == len(packs)
+    for pack in packs:
+        assert len(pack.sha256) == 64 and pack.size > 10_000_000 and pack.languages
+    spoken = [language for pack in tinyasr.PACKS for language in pack.languages]
+    assert len(spoken) == len(set(spoken))
 
 
 def test_a_broken_download_goes_on(tmp_path, monkeypatch):
@@ -86,7 +115,7 @@ def test_a_broken_download_goes_on(tmp_path, monkeypatch):
     pack = SimpleNamespace(**{**vars(PACKS[0]), 'file': 'pack.gguf', 'size': len(content),
                               'sha256': hashlib.sha256(content).hexdigest(), 'page': '',
                               'url': f'http://127.0.0.1:{hub.server_address[1]}/pack'})
-    packs = PackStore(tmp_path)
+    packs = PackStore(tmp_path, [pack])
     packs.download(pack)
     for _ in range(500):
         if packs.ready(pack):

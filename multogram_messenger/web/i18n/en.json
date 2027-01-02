@@ -1169,6 +1169,45 @@
       "save": "Save"
     }
   },
+  "video_message": {
+    "record": "Video message",
+    "title": "New video message",
+    "recording": "Video message recording",
+    "choose": "Choose a shape and press record",
+    "ready": "Press record when you are ready",
+    "start": "Start recording",
+    "close": "Close",
+    "continue": "Continue recording",
+    "watch": "Watch",
+    "send": "Send video message",
+    "sending": "Sending the video message",
+    "send_failed": "Video message not sent",
+    "interrupted": "The camera or the microphone was disconnected. The recording is kept — you can continue it.",
+    "limit": "A video message lasts up to a minute. The recording is ready to be sent.",
+    "shape": "Shape",
+    "shapes": {
+      "circle": "Circle",
+      "heart": "Heart",
+      "hexagon": "Hexagon",
+      "squircle": "Rounded square"
+    },
+    "locked": {
+      "premium": "Shapes need Telegram Premium on this account",
+      "client": "This account is signed in as an older Telegram version, without shapes"
+    },
+    "second_on": "Add the second camera",
+    "second_off": "Turn the second camera off",
+    "second_before": "The second camera can be added before recording",
+    "second_missing": "No second camera found",
+    "swap": "Swap the cameras",
+    "switch": "Another camera",
+    "error": {
+      "denied": "No access to the camera. Allow it in the system settings: Privacy → Camera.",
+      "missing": "No camera found. Connect one and try again.",
+      "busy": "The camera is in use by another program",
+      "failed": "The video message could not be recorded"
+    }
+  },
   "voice": {
     "record": "Voice message",
     "dictate": "Dictate text",
@@ -1193,6 +1232,9 @@
     "recognition_failed": "Speech could not be recognised",
     "unavailable": "Speech recognition is not available on this computer",
     "megabytes": "{count} MB",
+    "language_names": {
+      "ba": "Bashkir"
+    },
     "error": {
       "denied": "No access to the microphone. Allow it in the system settings: Privacy → Microphone.",
       "missing": "No microphone found. Connect one and try again.",
@@ -1257,7 +1299,9 @@
       "language": "Speech language",
       "language_hint": "Automatic: by the language of the chat.",
       "language_auto": "Automatic",
-      "packs": "Language packs"
+      "packs": "Language packs",
+      "pack_for": "Add a language",
+      "pack_for_hint": "A pack is downloaded once; speech is then recognised without the internet."
     }
   }
 }

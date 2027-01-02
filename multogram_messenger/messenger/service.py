@@ -12,7 +12,7 @@ import logging
 import threading
 from typing import Any, Dict, List, Optional
 
-from multogram_messenger import paths
+from multogram_messenger import paths, tinyasr
 from multogram_messenger.telegram.actions.media_cache import get_media_cache
 from multogram_messenger.telegram.actions.media_download import (
     DEFAULT_MAX_BYTES, get_download_cache, reset_dc_connections,
@@ -28,7 +28,9 @@ from multogram_messenger.telegram.catalogue.lifecycle import WebClientLifecycleM
 from multogram_messenger.telegram.catalogue.speech import SpeechHandlersMixin
 from multogram_messenger.telegram.handlers.requests import ActionHandlersMixin
 from multogram_messenger.telegram.handlers.media import MediaHandlersMixin
-from multogram_messenger.telegram.speech import SpeechRequests, SpeechService
+from multogram_messenger.telegram.speech import (
+    PACKS, SpeechRequests, SpeechService,
+)
 from multogram_messenger.telegram.support.parsers import SupportParsersMixin
 from multogram_messenger.telegram.support.responses import SupportResponsesMixin
 from multogram_messenger.telegram.updates.broadcaster import UpdatesBroadcasterMixin
@@ -84,7 +86,9 @@ class MessengerService(
         self._init_layers()
         self._init_login()
         self._init_sponsored()
-        self._speech = SpeechService(paths.SPEECH_DIR)
+        # For a language several packs know, the first one is taken.
+        self._speech = SpeechService(paths.SPEECH_DIR, packs=(*tinyasr.PACKS, *PACKS),
+                                     runtimes=[tinyasr.TinyAsrRuntime()])
         self._speech_answers = SpeechRequests(self._speech)
 
     # ----------------------------------------------------------- lifecycle

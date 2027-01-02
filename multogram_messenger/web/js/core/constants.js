@@ -322,6 +322,30 @@ const CONSTANTS = {
     UNDO_DURATION: 6000,
   },
 
+  // Video messages recorded here (see VideoRecorder / VideoBooth) and shown in
+  // a chat (see VideoDisplay).
+  VIDEO_MESSAGE: {
+    // The picture, a square. Two cameras go into one taller frame: the small
+    // picture at its top, the big one at its bottom, a gap between them.
+    SIDE: 480,
+    SMALL_SIDE: 224,
+    GAP: 16,
+    FRAME_RATE: 30,
+    // Seconds between the pictures a player can start from.
+    KEY_INTERVAL: 1,
+    BITRATE: 1200000,
+    BITRATE_TWO: 1800000,
+    // The lowest rate every system's AAC encoder has.
+    SOUND_BITRATE: 96000,
+    // Units of a second in the file and in the events about it.
+    TICKS: 90000,
+    MAX_SECONDS: 60,
+    // More events than this Telegram does not take.
+    MAX_EVENTS: 1024,
+    // Since this layer a message can have a shape and two cameras.
+    EFFECTS_LAYER: 239,
+  },
+
   // Speech to text (see Speech).
   SPEECH: {
     // The rate the recogniser takes.
@@ -452,6 +476,8 @@ const CONSTANTS = {
     HIDDEN_ACCOUNTS: 'hiddenAccounts',
     // Languages chosen for the speech of single chats (SpeechLanguage).
     SPEECH: 'speech',
+    // The last shape and cameras of a video message (VideoBooth).
+    VIDEO_MESSAGE: 'videoMessage',
   },
 
   // State persistence (see `StateStore`).

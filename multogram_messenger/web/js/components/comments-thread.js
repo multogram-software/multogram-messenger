@@ -467,11 +467,12 @@
         sendButton: send,
         chat: () => (state ? VoiceTranscripts.chatOf(`${state.channel.id}/${state.post.id}`) : null),
         texts: () => Array.from(dom.list.querySelectorAll('.message-text')).slice(-40).map((node) => node.textContent),
-        canSend: () => !!(state && state.loaded && state.access && state.access.can_comment) && voicesAllowed(),
+        canSend: () => accepts('can_send_voices'),
+        canSendVideo: () => accepts('can_send_roundvideos'),
         canType: () => true,
         isEmpty: () => !dom.composer || dom.composer.isEmpty(),
         insert: (text) => dom.composer.insertWords(text),
-        send: (recording) => submitVoice(recording),
+        send: (recording) => submitRecording(recording),
         focus: () => focusComposer(),
       });
     }
@@ -480,10 +481,11 @@
     focusComposer();
   }
 
-  /** Whether the discussion group lets this account send voice messages. */
-  function voicesAllowed() {
-    const permissions = state && state.discussionInfo && state.discussionInfo.permissions;
-    return !permissions || permissions.can_send_voices !== false;
+  /** Whether the account can comment here with what needs this right. */
+  function accepts(right) {
+    if (!state || !state.loaded || !state.access || !state.access.can_comment) return false;
+    const permissions = state.discussionInfo && state.discussionInfo.permissions;
+    return !permissions || permissions[right] !== false;
   }
 
   function destroyComposer() {
@@ -1340,21 +1342,21 @@
     deliver(tempId);
   }
 
-  /** Send a voice message recorded here (`VoiceComposer`) as a comment. */
-  function submitVoice(recording) {
+  /** Send a voice or a video message recorded here as a comment. */
+  function submitRecording(recording) {
     if (!state || !state.access || !state.access.can_comment) return;
     const replyTo = state.replyTo;
     const tempId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     state.pending.set(tempId, {
       text: '',
       body: '',
-      voice: recording,
+      recording,
       replyToId: replyTo ? replyTo.id : 0,
       settledId: 0,
       failed: false,
     });
     cancelReply();
-    addComment(buildPendingComment(tempId, { text: '', voice: recording }, replyTo), { reveal: true });
+    addComment(buildPendingComment(tempId, { text: '', recording }, replyTo), { reveal: true });
     deliver(tempId);
   }
 
@@ -1378,15 +1380,9 @@
       pending: true,
       peer_id: state.discussion ? state.discussion.id : undefined,
     };
-    if (draft.voice) {
-      temp.media_type = 'voice';
-      temp.media_details = {
-        id: tempId,
-        pending: true,
-        duration: Math.round(draft.voice.seconds),
-        waveform_hex: draft.voice.waveform,
-      };
-      temp.content = [{ media_type: temp.media_type, media_details: temp.media_details }];
+    if (draft.recording) {
+      const item = RecordedMessage.item(draft.recording, tempId);
+      Object.assign(temp, item, { content: [item] });
     }
     if (replyTo) {
       const quoted = replyTo.message;
@@ -1410,27 +1406,23 @@
     if (!entry) return;
     const token = state.token;
     const { sessionId, channel, post } = state;
-    let path = null;
+    const send = (content) => WebSocketManager.sendComment(sessionId, channel.id, post.id, entry.body, {
+      reply_to_msg_id: entry.replyToId || undefined,
+      html: entry.html || undefined,
+      content,
+    });
     try {
-      const options = { reply_to_msg_id: entry.replyToId || undefined, html: entry.html || undefined };
-      if (entry.voice) {
-        path = await LocalFiles.saveTemporary(entry.voice.blob, 'voice.ogg');
-        if (!path) throw new Error('The recording could not be saved');
-        options.content = { voices: [{ file: path, waveform: entry.voice.waveform }] };
-      }
-      const response = await WebSocketManager.sendComment(sessionId, channel.id, post.id, entry.body, options);
+      const response = await (entry.recording ? RecordedMessage.deliver(entry.recording, send) : send());
       if (!isCurrent(token)) return;
       const result = unwrap(response);
       const realId = Number(result.msg_id) || 0;
       confirmPending(tempId, realId, Number(result.date) || 0);
       // The media of the comment, playable, is in the server's copy.
-      if (entry.voice && !entry.settledId) reloadComment(realId);
+      if (entry.recording && !entry.settledId) reloadComment(realId);
     } catch (error) {
       if (!isCurrent(token)) return;
       failPending(tempId);
       handleSendError(error);
-    } finally {
-      if (path) LocalFiles.removeTemporary(path);
     }
   }
 
@@ -1957,7 +1949,7 @@
     if (!state) return;
     const target = event.target;
 
-    const failed = target.closest('.delivery-status.failed, [data-voice-retry]');
+    const failed = target.closest('.delivery-status.failed, [data-recording-retry]');
     if (failed) {
       const item = failed.closest('.message-item');
       if (item) {

@@ -83,7 +83,9 @@ AUTH_CHECK_PASSWORD  = 0xD18B4D16
 #     logout_tokens:flags.6?Vector<bytes> token:flags.8?string
 #     app_sandbox:flags.8?Bool = CodeSettings -- 239 appended
 #     sim_status:flags.10?InputSimStatus, what a phone knows of its SIM card.
-#     The client has none to report, so it leaves the field out.
+#     The client has none to report, so it leaves the field out -- as
+#     Telegram Android does for every number whose prefix the server did not
+#     name; for the others auth.sendCode answers SIM_STATUS_REQUIRED.
 CODE_SETTINGS = LayerForms("codeSettings", {
     177: 0xAD253D78,
     239: 0xF1313709,
@@ -156,15 +158,18 @@ MESSAGES_EDIT_MESSAGE = LayerForms("messages.editMessage", {
 #     = Updates -- the form of every spoken layer (221+).
 MESSAGES_FORWARD_MESSAGES           = 0x13704A7C
 # messages.getMessages#63c66506 id:Vector<InputMessage> = messages.Messages.
-# Telegram Android writes the form that names the messages by id alone,
-# messages.getMessages#4222fa74 id:Vector<int>, at every layer it speaks --
-# an InputMessage other than a plain id (the parent of a reply) needs the
-# layer's form, which no Android build sends.
+# Telegram Android before layer 239 writes the form that names the messages
+# by id alone, messages.getMessages#4222fa74 id:Vector<int> -- an
+# InputMessage other than a plain id (the parent of a reply) needs the
+# layer's form, which no Android build of those layers sends.
 MESSAGES_GET_MESSAGES_BY_INPUT      = 0x63C66506
 MESSAGES_GET_MESSAGES_BY_ID         = 0x4222FA74
 MESSAGES_GET_MESSAGES = LayerForms("messages.getMessages", {
     177: MESSAGES_GET_MESSAGES_BY_INPUT,
-}, platforms={ANDROID: MESSAGES_GET_MESSAGES_BY_ID})
+}, platforms={ANDROID: {
+    177: MESSAGES_GET_MESSAGES_BY_ID,
+    239: MESSAGES_GET_MESSAGES_BY_INPUT,
+}})
 MESSAGES_DELETE_MESSAGES            = 0xE58E95D2
 MESSAGES_DELETE_HISTORY             = 0xB08F922A
 MESSAGES_GET_MESSAGES_VIEWS         = 0x5784D3E1
@@ -232,14 +237,17 @@ CONTACTS_GET_TOP_PEERS      = 0x973478B6
 UPDATES_GET_STATE           = 0xEDD4882A
 # updates.getDifference#19c2f763 flags:# pts:int pts_limit:flags.1?int
 #     pts_total_limit:flags.0?int date:int qts:int qts_limit:flags.2?int.
-# Telegram Android writes the form without pts_limit and qts_limit,
-# updates.getDifference#25939651 flags:# pts:int
-#     pts_total_limit:flags.0?int date:int qts:int, at every layer it speaks.
+# Telegram Android before layer 239 writes the form without pts_limit and
+# qts_limit, updates.getDifference#25939651 flags:# pts:int
+#     pts_total_limit:flags.0?int date:int qts:int.
 UPDATES_GET_DIFFERENCE_LIMITS = 0x19C2F763
 UPDATES_GET_DIFFERENCE_TOTAL  = 0x25939651
 UPDATES_GET_DIFFERENCE = LayerForms("updates.getDifference", {
     177: UPDATES_GET_DIFFERENCE_LIMITS,
-}, platforms={ANDROID: UPDATES_GET_DIFFERENCE_TOTAL})
+}, platforms={ANDROID: {
+    177: UPDATES_GET_DIFFERENCE_TOTAL,
+    239: UPDATES_GET_DIFFERENCE_LIMITS,
+}})
 
 
 # ----- updates.State / updates.Difference ---------------------------
@@ -276,9 +284,9 @@ USERS_GET_REQUIREMENTS_TO_CONTACT     = 0xD89A83A3
 # ===================================================================
 # langpack.getLanguages#42c6978f lang_pack:string = Vector<LangPackLanguage>
 # langpack.getLangPack#f2f2330a lang_pack:string lang_code:string
-# Telegram Android names no pack -- the one of its initConnection is meant --
-# and writes langpack.getLanguages#800fd57d and
-# langpack.getLangPack#9ab5c58e lang_code:string at every layer it speaks.
+# Telegram Android before layer 239 names no pack -- the one of its
+# initConnection is meant -- and writes langpack.getLanguages#800fd57d and
+# langpack.getLangPack#9ab5c58e lang_code:string.
 
 # ===================================================================
 # Input types
@@ -369,13 +377,16 @@ CHANNELS_EDIT_TITLE         = 0x566DECD0
 CHANNELS_DELETE_CHANNEL     = 0xC0111FE3
 CHANNELS_DELETE_MESSAGES    = 0x84C1FD4E
 # channels.getMessages#ad8c9a23 channel:InputChannel id:Vector<InputMessage>;
-# Telegram Android writes #93d7b347 channel:InputChannel id:Vector<int>, as
-# it does messages.getMessages.
+# Telegram Android before layer 239 writes #93d7b347 channel:InputChannel
+# id:Vector<int>, as it does messages.getMessages.
 CHANNELS_GET_MESSAGES_BY_INPUT = 0xAD8C9A23
 CHANNELS_GET_MESSAGES_BY_ID    = 0x93D7B347
 CHANNELS_GET_MESSAGES = LayerForms("channels.getMessages", {
     177: CHANNELS_GET_MESSAGES_BY_INPUT,
-}, platforms={ANDROID: CHANNELS_GET_MESSAGES_BY_ID})
+}, platforms={ANDROID: {
+    177: CHANNELS_GET_MESSAGES_BY_ID,
+    239: CHANNELS_GET_MESSAGES_BY_INPUT,
+}})
 CHANNELS_GET_PARTICIPANTS   = 0x77CED9D0
 CHANNELS_GET_FULL_CHANNEL   = 0x08736A09
 CHANNELS_UPDATE_USERNAME    = 0x3514B3DE
@@ -558,14 +569,47 @@ DOCUMENT_ATTRIBUTE_FILENAME         = 0x15590068
 #     supports_streaming:flags.1?true nosound:flags.3?true duration:double
 #     w:int h:int preload_prefix_size:flags.2?int
 #     video_start_ts:flags.4?double video_codec:flags.5?string -- 239
-#     appended display_metadata:flags.6?VideoMessageDisplayMetadata, how the
-#     official recorder zoomed and turned a video note while it was filmed.
+#     appended display_metadata:flags.6?VideoMessageDisplayMetadata, how a
+#     video message is shown: its shape and its two cameras (below).
 DOCUMENT_ATTRIBUTE_VIDEO = LayerForms("documentAttributeVideo", {
     177: 0x43C57C48,
     239: 0x34B22519,
 })
 DOCUMENT_ATTRIBUTE_AUDIO            = 0x9852F9C6
 DOCUMENT_ATTRIBUTE_ANIMATED         = 0x11B58939
+
+# ===================================================================
+# The display metadata of a video message -- since 239
+# ===================================================================
+# The first layer whose documentAttributeVideo carries it.
+VIDEO_MESSAGE_DISPLAY_LAYER         = 239
+# videoMessageDisplayMetadata#d42e08eb events:Vector<VideoMessageTrackEvent>
+VIDEO_MESSAGE_DISPLAY_METADATA      = 0xD42E08EB
+# videoMessageTrackEvent#bf7291fb flags:# instant:flags.0?true pts:long
+#     data:VideoMessageTrackEventData
+VIDEO_MESSAGE_TRACK_EVENT           = 0xBF7291FB
+# videoMessageTrackEventDataTrackMap#eca706e7 flags:#
+#     primary:VideoMessageMappedTrack
+#     secondary:flags.0?VideoMessageMappedTrack
+VIDEO_MESSAGE_EVENT_TRACK_MAP       = 0xECA706E7
+# videoMessageTrackEventDataLayout#5617ad8a flags:# swapped:flags.0?true
+#     pip:flags.1?true
+VIDEO_MESSAGE_EVENT_LAYOUT          = 0x5617AD8A
+# videoMessageTrackEventDataShape#1792bf72 shape:VideoMessageShape
+VIDEO_MESSAGE_EVENT_SHAPE           = 0x1792BF72
+# videoMessageTrackEventDataPipMove#d0f23e7c x:int y:int
+VIDEO_MESSAGE_EVENT_PIP_MOVE        = 0xD0F23E7C
+# videoMessageTrackEventDataPipCorner#2423aeb9 flags:# left:flags.0?true
+#     bottom:flags.1?true
+VIDEO_MESSAGE_EVENT_PIP_CORNER      = 0x2423AEB9
+# videoMessageMappedTrack#c5f46c2a rect:Rect
+VIDEO_MESSAGE_MAPPED_TRACK          = 0xC5F46C2A
+# rect#2dc04837 x:int y:int w:int h:int
+RECT                                = 0x2DC04837
+VIDEO_MESSAGE_SHAPE_CIRCLE          = 0xEB155C78
+VIDEO_MESSAGE_SHAPE_HEART           = 0xDB716A17
+VIDEO_MESSAGE_SHAPE_HEXAGON         = 0x3F7EAC83
+VIDEO_MESSAGE_SHAPE_SQUIRCLE        = 0xE7D6141A
 
 # ===================================================================
 # messages.sendMedia
@@ -585,21 +629,27 @@ MESSAGES_SEND_MEDIA = LayerForms("messages.sendMedia", {
 MESSAGES_SEND_MULTI_MEDIA           = 0x1BF89D74
 # messages.uploadMedia#14967978 flags:#
 #     business_connection_id:flags.0?string peer:InputPeer media:InputMedia
-#     = MessageMedia. Telegram Android writes the form before business
-#     connections, messages.uploadMedia#519bc2b1 peer:InputPeer
-#     media:InputMedia, at every layer it speaks.
+#     = MessageMedia. Telegram Android before layer 239 writes the form
+#     without business connections, messages.uploadMedia#519bc2b1
+#     peer:InputPeer media:InputMedia.
 MESSAGES_UPLOAD_MEDIA_FLAGGED       = 0x14967978
 MESSAGES_UPLOAD_MEDIA_PLAIN         = 0x519BC2B1
 MESSAGES_UPLOAD_MEDIA = LayerForms("messages.uploadMedia", {
     177: MESSAGES_UPLOAD_MEDIA_FLAGGED,
-}, platforms={ANDROID: MESSAGES_UPLOAD_MEDIA_PLAIN})
+}, platforms={ANDROID: {
+    177: MESSAGES_UPLOAD_MEDIA_PLAIN,
+    239: MESSAGES_UPLOAD_MEDIA_FLAGGED,
+}})
 # messages.importChatInvite hash:string -- answers Updates up to 225 and
 # messages.ChatInviteJoinResult from 226. Telegram Android kept writing the
-# first form, and is answered in the stated layer.
+# first form up to layer 239, and is answered in the stated layer.
 MESSAGES_IMPORT_CHAT_INVITE = LayerForms("messages.importChatInvite", {
     177: 0x6C50051C,
     226: 0xDE91436E,
-}, platforms={ANDROID: 0x6C50051C})
+}, platforms={ANDROID: {
+    177: 0x6C50051C,
+    239: 0xDE91436E,
+}})
 MESSAGES_CHECK_CHAT_INVITE          = 0x3EADB1BB
 MESSAGES_GET_FULL_CHAT              = 0xAEB00B34
 INPUT_SINGLE_MEDIA                  = 0x1CC6E91F

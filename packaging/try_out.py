@@ -6,6 +6,8 @@ from the package shows here, not at the user's.
 """
 
 import asyncio
+import base64
+import gzip
 import http.cookiejar
 import json
 import os
@@ -64,14 +66,28 @@ def gives_its_page(program):
 
 
 async def hears():
-    """The speech library came along and loads on this system."""
+    """The speech libraries came along and load on this system. A pack is not
+    downloaded for it: TinyASR has to run to find out that this one is none."""
     async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True)) as page:
         (await page.get(f'{ORIGIN}/?token={TOKEN}')).close()
         async with page.ws_connect(f'{ORIGIN}/', headers={'Origin': ORIGIN}) as ws:
-            await ws.send_json({'type': 'web_speech_status', 'request_id': 's', 'payload': {}})
-            while (answer := await ws.receive_json(timeout=60)).get('request_id') != 's':
-                pass
-    assert answer['data']['available'], 'speech to text does not work in the package'
+            async def ask(request, **payload):
+                await ws.send_json({'type': request, 'request_id': request, 'payload': payload})
+                while (answer := await ws.receive_json(timeout=60)).get('request_id') != request:
+                    pass
+                return answer
+            packs = (await ask('web_speech_status'))['data']['packs']
+            models = {pack['model'] for pack in packs}
+            assert {'TinyASR', 'Parakeet Ultra'} <= models, f'speech to text has only {models}'
+            pack = packs[0]
+            file = DATA / 'speech' / f'{pack["id"]}.tzf.gz'
+            file.parent.mkdir(exist_ok=True)
+            file.write_bytes(gzip.compress(b'not a model'))
+            os.truncate(file, pack['size'])
+            refused = await ask('web_speech_recognize', pack=pack['id'], language='en',
+                                sound=base64.b64encode(bytes(32_000)).decode())
+            file.unlink()
+    assert refused['error']['code'] == 'SPEECH_PACK_BROKEN', refused
 
 
 def installed() -> bool:

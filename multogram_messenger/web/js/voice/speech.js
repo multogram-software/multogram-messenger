@@ -93,14 +93,23 @@ const Speech = (function () {
 
   const packById = (id) => packs.find((pack) => pack.id === id) || null;
 
-  const packFor = (language) => packs.find((pack) => pack.languages.includes(language))
-    || packs.find((pack) => pack.languages.includes('en'))
-    || null;
+  /**
+   * The pack for a language. Of several the server lists the best first, but
+   * one that is here already, or on its way, needs no other beside it.
+   */
+  function packFor(language) {
+    const knowing = (code) => packs.filter((pack) => pack.languages.includes(code));
+    const found = knowing(language);
+    const able = found.length ? found : knowing('en');
+    return able.find((pack) => pack.state === 'ready')
+      || able.find((pack) => MOVING.includes(pack.state))
+      || able[0]
+      || null;
+  }
 
   /** Every language there is a pack for, by name. */
   function languages() {
-    return packs
-      .flatMap((pack) => pack.languages)
+    return Array.from(new Set(packs.flatMap((pack) => pack.languages)))
       .map((code) => ({ code, name: SpeechLanguage.name(code) }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }

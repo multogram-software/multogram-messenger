@@ -1308,7 +1308,8 @@ const MediaViewer = (() => {
     constructor(element) {
       super(element, 'video');
       this.kind = 'video_note';
-      this.circumference = 0;
+      // Draws a message that is more than a circle (`VideoFace`).
+      this.face = null;
       this.previewObserver = null;
       // Preview-thumb (first-frame poster) state. The poster is the
       // only thing we fetch on scroll — the full MP4 is gated behind
@@ -1339,12 +1340,9 @@ const MediaViewer = (() => {
         this.$video.attr('preload', 'none');
       }
 
-      const radius = parseFloat(this.$progressCircle.attr('r')) || 30;
-      this.circumference = 2 * Math.PI * radius;
-      this.$progressCircle.css({
-        'stroke-dasharray': `${this.circumference} ${this.circumference}`,
-        'stroke-dashoffset': this.circumference,
-      });
+      // The ring's whole length is 1 (`pathLength`), whatever its shape.
+      this.$progressCircle.css({ 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1 });
+      if (typeof VideoFace !== 'undefined') this.face = VideoFace.attach(this.$element[0]);
 
       this._currentTime = 0;
       this.$element.addClass(CONFIG.CLASSES.PAUSED);
@@ -1417,6 +1415,7 @@ const MediaViewer = (() => {
     paintInlineThumb() {
       this.$thumbImg = this.$element.find('.video-round-thumb');
       if (!this.$thumbImg.length) return;
+      if (this.face) this.face.still(this.$thumbImg[0]);
       const hex = this.$element.attr('data-inline-thumb');
       if (!hex) return;
       if (typeof MediaUtils === 'undefined' || !MediaUtils.inlineThumbToDataUrl) return;
@@ -1570,6 +1569,7 @@ const MediaViewer = (() => {
      */
     _renderState(state) {
       if (!state) {
+        if (this.face) this.face.rest();
         this._currentTime = 0;
         this.$element.removeClass(CONFIG.CLASSES.PLAYING + ' video-loaded').addClass(CONFIG.CLASSES.PAUSED);
         if (this.$playButton.length) this.$playButton.show();
@@ -1584,6 +1584,7 @@ const MediaViewer = (() => {
       this.$element.toggleClass(CONFIG.CLASSES.PAUSED, !isPlaying);
       this.$element.toggleClass('loading', !!state.loading);
       this.$element.toggleClass('error', !!state.error);
+      if (this.face) this.face.follow(this.$element.find('.playback-video-slot')[0]);
       if (isPlaying) {
         this.$element.addClass('video-loaded');
         if (this.$playButton.length) this.$playButton.hide();
@@ -1597,8 +1598,7 @@ const MediaViewer = (() => {
     paintRing(currentTime) {
       if (!this.duration || !this.$progressCircle.length || !this.$progressCircle[0]) return;
       const fraction = Math.max(0, Math.min(1, currentTime / this.duration));
-      const offset = this.circumference - fraction * this.circumference;
-      this.$progressCircle[0].style.strokeDashoffset = offset;
+      this.$progressCircle[0].style.strokeDashoffset = 1 - fraction;
     }
 
     updateTimeDisplay() {
@@ -1629,6 +1629,7 @@ const MediaViewer = (() => {
       // holder. The track stays alive in the header and the listener
       // is dropped because this view is going away.
       this._unbindController();
+      if (this.face) this.face.destroy();
       if (this._previewSubId && this._previewOpts
           && typeof MediaCache !== 'undefined' && MediaCache.cancel) {
         try { MediaCache.cancel(this._previewOpts, this._previewSubId); } catch (_) { /* */ }

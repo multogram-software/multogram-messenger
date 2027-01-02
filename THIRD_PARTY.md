@@ -17,6 +17,15 @@ Multogram Messenger is licensed under AGPL-3.0-only ([LICENSE](LICENSE)). It inc
 
 `media-viewer.js` and `message-disintegrate.js` in the same folder are this project's own.
 
+`multogram_messenger/tinyasr/`
+
+| Software | Copyright | Licence |
+|---|---|---|
+| [TinyASR](https://github.com/dkaraush/tinyasr) (`tinyasr.wasm`, unchanged) | its authors | Apache-2.0 ([copy](multogram_messenger/tinyasr/LICENSE)) |
+| [Silero VAD](https://github.com/snakers4/silero-vad) (`silero_vad.onnx.gz`, as it comes with TinyASR) | Silero Team | MIT |
+
+The Python files in the same folder are this project's own.
+
 ## Installed with the package
 
 | Software | Licence |
@@ -28,6 +37,7 @@ Multogram Messenger is licensed under AGPL-3.0-only ([LICENSE](LICENSE)). It inc
 | [Pillow](https://python-pillow.org) | MIT-CMU |
 | [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers) | Apache-2.0 |
 | [tzdata](https://github.com/python/tzdata) | Apache-2.0 |
+| [Wasmtime](https://github.com/bytecodealliance/wasmtime-py), © Bytecode Alliance | Apache-2.0 with LLVM exception |
 | [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp), © 2026 The transcribe.cpp authors | MIT |
 | [ggml](https://github.com/ggml-org/ggml) (part of transcribe.cpp), © 2023-2026 The ggml authors | MIT |
 | [miniz](https://github.com/richgel999/miniz) (part of transcribe.cpp), © 2013-2014 RAD Game Tools and Valve Software, © 2010-2014 Rich Geldreich and Tenacious Software LLC | MIT |
@@ -39,6 +49,7 @@ Language packs for speech to text come from Hugging Face, unchanged. They are no
 
 | Pack | Model | Authors | Licence |
 |---|---|---|---|
+| 37 packs, 73 languages | [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), trained mainly on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)) | published by Telegram | Apache-2.0 |
 | Russian, Ukrainian, English and 22 more | [Parakeet Ultra](https://huggingface.co/handy-computer/parakeet-ultra-gguf) | moondream, NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Hindi, Indonesian, Turkish and 11 more | [Rumble 2 Flash](https://huggingface.co/nicolamanzini/Rumble-2-Flash-transcribe-cpp-GGUF) | Reson8, Qwen | Apache-2.0 |
 | Kazakh, Uzbek, Kyrgyz and 8 more | [GigaAM Multilingual v2](https://huggingface.co/handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf) | Sber AI | MIT |

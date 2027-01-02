@@ -36,20 +36,28 @@ out in a form the connection does not speak.
 The forms of a client
 ---------------------
 The rule above has exceptions, and they belong to one application each.
-Telegram Android never moved a handful of requests onto the forms the
-schema later gave them: it writes ``messages.getMessages#4222fa74
-id:Vector<int>``, ``messages.importChatInvite#6c50051c`` and seven more at
-every layer it speaks (``TLRPC`` of 12.6.4 through 13.4.6), and the server
-answers them in the stated layer all the same. A client presented as that
-application writes what it writes::
+Telegram Android was long behind the schema with a handful of requests: up
+to layer 237 (``TLRPC`` of 12.6.4 through 13.4.6) it writes
+``messages.getMessages#4222fa74 id:Vector<int>``,
+``messages.importChatInvite#6c50051c`` and seven more, and the server
+answers them in the stated layer all the same. Its TL classes are generated
+from the schema since 13.5.0, so from layer 239 it writes the forms of the
+layer like every other client.
+
+A client presented as that application writes what it writes, so a platform
+has a table of its own, read the way the main one is::
 
     MESSAGES_IMPORT_CHAT_INVITE = LayerForms("messages.importChatInvite", {
         177: 0x6C50051C,
-        227: 0xDE91436E,
-    }, platforms={ANDROID: 0x6C50051C})
+        226: 0xDE91436E,
+    }, platforms={ANDROID: {
+        177: 0x6C50051C,
+        239: 0xDE91436E,
+    }})
 
     MESSAGES_IMPORT_CHAT_INVITE.at(232)            # 0xDE91436E
     MESSAGES_IMPORT_CHAT_INVITE.at(232, ANDROID)   # 0x6C50051C
+    MESSAGES_IMPORT_CHAT_INVITE.at(239, ANDROID)   # 0xDE91436E
 
 Such a request is :class:`PlatformBound`: the connection serializes it with
 its layer and the platform of the client it introduced itself as.
@@ -58,7 +66,7 @@ its layer and the platform of the client it introduced itself as.
 from __future__ import annotations
 
 from bisect import bisect_right
-from typing import Dict, Mapping, Optional, Tuple
+from typing import Dict, FrozenSet, Iterator, Mapping, Optional, Tuple
 
 
 #: The name of the Telegram Android platform (``tgnet.platforms.ANDROID``).
@@ -67,52 +75,79 @@ from typing import Dict, Mapping, Optional, Tuple
 ANDROID = "android"
 
 
-class LayerForms:
-    """The constructor ids a TL constructor took, by the layer each appeared in.
+class _Table:
+    """The forms of one writer: each constructor id from the layer it is
+    written at."""
 
-    Attributes:
-        name: The constructor's TL name, for messages.
-    """
+    __slots__ = ("layers", "ids")
 
-    __slots__ = ("name", "_layers", "_ids", "_platforms")
-
-    def __init__(self, name: str, forms: Mapping[int, int],
-                 platforms: Optional[Mapping[str, int]] = None):
+    def __init__(self, name: str, forms: Mapping[int, int]):
         if not forms:
             raise ValueError(f"{name}: a constructor needs at least one form")
         ordered = sorted(forms.items())
+        self.layers: Tuple[int, ...] = tuple(layer for layer, _cid in ordered)
+        self.ids: Tuple[int, ...] = tuple(cid for _layer, cid in ordered)
+
+    def at(self, layer: int) -> int:
+        index = bisect_right(self.layers, int(layer)) - 1
+        return self.ids[max(index, 0)]
+
+    def __repr__(self) -> str:
+        spans = ", ".join(f"{layer}: 0x{cid:08X}"
+                          for layer, cid in zip(self.layers, self.ids))
+        return f"{{{spans}}}"
+
+
+class LayerForms:
+    """The constructor ids a TL constructor took, by the layer each appeared in.
+
+    Args:
+        name: The constructor's TL name, for messages.
+        forms: ``{first layer: constructor id}`` of the published schema.
+        platforms: The same for a client that is out of step with the
+            schema, by platform name (see "The forms of a client" above).
+    """
+
+    __slots__ = ("name", "_table", "_platforms")
+
+    def __init__(self, name: str, forms: Mapping[int, int],
+                 platforms: Optional[Mapping[str, Mapping[int, int]]] = None):
         self.name = name
-        self._layers: Tuple[int, ...] = tuple(layer for layer, _cid in ordered)
-        self._ids: Tuple[int, ...] = tuple(cid for _layer, cid in ordered)
-        # The form a client writes whatever layer it states, by platform.
-        self._platforms: Dict[str, int] = dict(platforms or {})
+        self._table = _Table(name, forms)
+        self._platforms: Dict[str, _Table] = {
+            platform: _Table(f"{name} on {platform}", own)
+            for platform, own in (platforms or {}).items()}
 
     def at(self, layer: int, platform: Optional[str] = None) -> int:
         """The constructor id of the form ``layer`` speaks -- or, for a
-        ``platform`` that writes a form of its own, that form.
+        ``platform`` with a table of its own, the form it writes there.
 
         A layer older than the first form takes the first: the table starts
         at the oldest layer the client speaks, so it covers every layer a
         connection can state.
         """
-        if platform is not None and platform in self._platforms:
-            return self._platforms[platform]
-        index = bisect_right(self._layers, int(layer)) - 1
-        return self._ids[max(index, 0)]
+        return self._platforms.get(platform, self._table).at(layer)
 
     def since(self, cid: int) -> int:
         """The layer the form ``cid`` appeared in."""
-        return self._layers[self._ids.index(cid)]
+        return self._table.layers[self._table.ids.index(cid)]
+
+    @property
+    def ids(self) -> FrozenSet[int]:
+        """Every form's constructor id, the platforms' own included."""
+        return frozenset(cid for table in self._tables() for cid in table.ids)
+
+    def _tables(self) -> Iterator[_Table]:
+        yield self._table
+        yield from self._platforms.values()
 
     def __contains__(self, cid: object) -> bool:
-        return cid in self._ids or cid in self._platforms.values()
+        return any(cid in table.ids for table in self._tables())
 
     def __repr__(self) -> str:
-        spans = ", ".join(f"{layer}: 0x{cid:08X}"
-                          for layer, cid in zip(self._layers, self._ids))
-        own = "".join(f", {platform}=0x{cid:08X}"
-                      for platform, cid in self._platforms.items())
-        return f"LayerForms({self.name!r}, {{{spans}}}{own})"
+        own = "".join(f", {platform}={table!r}"
+                      for platform, table in self._platforms.items())
+        return f"LayerForms({self.name!r}, {self._table!r}{own})"
 
 
 class LayerBound:

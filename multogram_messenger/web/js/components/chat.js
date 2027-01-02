@@ -1884,6 +1884,9 @@ class MessageRenderer {
     if (details.title) ds.title = details.title;
     if (details.performer) ds.performer = details.performer;
     if (details.waveform_hex) ds.waveform = details.waveform_hex;
+    if (Array.isArray(details.display_events) && details.display_events.length) {
+      ds.display = JSON.stringify(details.display_events);
+    }
 
     const dialog = ChatManager && ChatManager.currentDialog;
     if (dialog) {
@@ -1926,7 +1929,7 @@ class MessageRenderer {
     // `<video-round>` uses (thumb + ring + play overlay + spinner) so
     // the visual handoff from "uploading" to "uploaded" is seamless.
     if (mediaType === 'video_note' || mediaType === 'video-round') {
-      return MessageRenderer.createPendingVideoRound(details);
+      return MessageRenderer.createPendingVideoRound(message, details);
     }
     // One recorded here: its waveform is known before it is sent.
     if (mediaType === 'voice' && details.waveform_hex) {
@@ -1971,31 +1974,40 @@ class MessageRenderer {
    * `<video-round>` (blurred thumb backdrop, idle progress ring, time
    * chip, centred play button) plus a small spinner overlay that
    * communicates the in-flight upload. Replaced by the real
-   * `<video-round>` once the server-side echo lands.
+   * `<video-round>` once the server-side echo lands. One recorded here
+   * and not sent offers to try again in the spinner's place.
    */
-  static createPendingVideoRound(details) {
+  static createPendingVideoRound(message, details) {
+    const failed = message.failed && details.recorded;
     const duration = typeof details.duration === 'number' && details.duration > 0
       ? details.duration
       : 0;
     const preview = details.preview_url || '';
     const block = document.createElement('div');
     block.className = 'media-pending media-pending-video_note';
-    block.setAttribute('aria-label', I18n.t('chat.uploading_round_video'));
+    block.setAttribute('aria-label', I18n.t(failed ? 'video_message.send_failed' : 'chat.uploading_round_video'));
+    VideoFace.dress(block, details);
     block.innerHTML = `
       <img class="video-round-thumb" alt="" aria-hidden="true" draggable="false"${preview ? ` src="${preview}"` : ''}>
-      <svg class="progress-ring" viewBox="0 0 220 220" aria-hidden="true">
-        <circle class="progress-ring-circle" stroke="white" stroke-opacity="0.32"
-                stroke-width="5" fill="transparent" r="105" cx="110" cy="110"/>
-      </svg>
+      ${VideoFace.markup(details)}
       <span class="video-time">${MessageRenderer.formatDuration(duration)}</span>
+      ${failed ? `
+      <button type="button" class="video-round-play-btn is-retry" data-recording-retry="${message.id}"
+              data-tooltip="${I18n.t('voice.send_again')}" aria-label="${I18n.t('voice.send_again')}">
+        ${MessageRenderer.retryIcon(24)}
+      </button>` : `
       <span class="video-round-play-btn" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
           <path d="M9.55 6.04 17.93 11.1a1.05 1.05 0 0 1 0 1.8l-8.38 5.06A1.05 1.05 0 0 1 8 17.06V6.94a1.05 1.05 0 0 1 1.55-.9z"/>
         </svg>
       </span>
-      <div class="media-pending-spinner" aria-hidden="true"></div>
+      <div class="media-pending-spinner" aria-hidden="true"></div>`}
     `;
     return block;
+  }
+
+  static retryIcon(size) {
+    return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 5v6h-6"/></svg>`;
   }
 
   /**
@@ -2010,8 +2022,8 @@ class MessageRenderer {
     const retry = I18n.t('voice.send_again');
     block.innerHTML = `
       ${message.failed
-    ? `<button type="button" class="audio-toggle voice-retry" data-voice-retry="${message.id}" data-tooltip="${retry}" aria-label="${retry}">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 5v6h-6"/></svg>
+    ? `<button type="button" class="audio-toggle" data-recording-retry="${message.id}" data-tooltip="${retry}" aria-label="${retry}">
+          ${MessageRenderer.retryIcon(20)}
         </button>`
     : '<span class="audio-toggle" aria-hidden="true"><span class="media-pending-spinner"></span></span>'}
       <div class="voice-message-content">
@@ -2124,7 +2136,8 @@ class MessageRenderer {
       return MessageRenderer.createPendingMediaPlaceholder(message);
     }
 
-    const duration = (message.media_details && message.media_details.duration) || 0;
+    const details = message.media_details || {};
+    const duration = details.duration || 0;
     const videoElement = document.createElement('video-round');
     videoElement.className = 'media-round is-paused';
     this.applyMediaDataset(videoElement, message);
@@ -2132,10 +2145,7 @@ class MessageRenderer {
     videoElement.innerHTML = `
       <img class="video-round-thumb" alt="" aria-hidden="true" draggable="false">
       <video class="media-video" muted playsinline preload="none"></video>
-      <svg class="progress-ring" viewBox="0 0 220 220" aria-hidden="true">
-        <circle class="progress-ring-circle" stroke="white" stroke-opacity="0.32"
-                stroke-width="5" fill="transparent" r="105" cx="110" cy="110"/>
-      </svg>
+      ${VideoFace.markup(details)}
       <span class="video-time">${this.formatDuration(duration)}</span>
       <button class="video-round-play-btn" type="button" aria-label="${I18n.t('media_controls.play_round_video')}">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
@@ -3069,10 +3079,10 @@ const ChatManager = {
   currentPermissions: null,
   currentAccount: null,
   messageGroups: [],
-  // The microphone of the message field (VoiceComposer) and the voice
-  // messages on their way: temporary id → what `deliverVoice` takes.
+  // The microphone and the camera of the message field (VoiceComposer) and
+  // the recordings on their way: temporary id → what `deliverRecording` takes.
   voice: null,
-  unsentVoices: new Map(),
+  unsentRecordings: new Map(),
   isLoading: false,
   isInitialized: false,
   // `hasMoreMessages` tracks whether older history (above the current
@@ -3613,6 +3623,7 @@ const ChatManager = {
         width: typeof item.width === 'number' && item.width > 0 ? item.width : undefined,
         height: typeof item.height === 'number' && item.height > 0 ? item.height : undefined,
         duration: typeof item.duration === 'number' && item.duration > 0 ? item.duration : 0,
+        display_events: FileAttach.displayEvents(item),
         spoiler: false,
       },
     }));
@@ -3860,6 +3871,8 @@ const ChatManager = {
             voice: audioAttr ? audioAttr.voice === true : item.voice === true,
             round: item.round === true || (videoAttr ? videoAttr.round_message === true : false),
             waveform_hex: audioAttr ? audioAttr.waveform_hex || null : null,
+            // The shape and the cameras of a video note (`VideoFace`).
+            display_events: Array.isArray(item.display_events) ? item.display_events : undefined,
             title: audioAttr ? audioAttr.title || null : null,
             performer: audioAttr ? audioAttr.performer || null : null,
             animated: isAnimated,
@@ -4253,11 +4266,11 @@ const ChatManager = {
           this.handleReactionChipClick(chip);
           return;
         }
-        const unsent = e.target.closest('[data-voice-retry]');
+        const unsent = e.target.closest('[data-recording-retry]');
         if (unsent) {
           e.preventDefault();
           e.stopPropagation();
-          this.retryVoice(unsent.dataset.voiceRetry);
+          this.retryRecording(unsent.dataset.recordingRetry);
           return;
         }
         const reply = e.target.closest('.message-reply');
@@ -5111,6 +5124,7 @@ const ChatManager = {
       canSend: true,
       canSendMedia: true,
       canSendVoices: true,
+      canSendVideoMessages: true,
       canSendPolls: true,
       canSendStickers: true,
       canSendReactions: true,
@@ -5223,6 +5237,9 @@ const ChatManager = {
       verdict.canSendVoices = perms.can_send_voices !== undefined
         ? perms.can_send_voices === true
         : verdict.canSendMedia;
+      verdict.canSendVideoMessages = perms.can_send_roundvideos !== undefined
+        ? perms.can_send_roundvideos === true
+        : verdict.canSendMedia;
       verdict.canSendPolls = perms.can_send_polls === true;
       verdict.canSendStickers = perms.can_send_stickers === true;
       verdict.canSendReactions = perms.can_send_reactions === true;
@@ -5240,8 +5257,11 @@ const ChatManager = {
       } else if (!verdict.isAdmin && restricted(defaults, 'send_messages')) {
         verdict.canSend = verdict.canSendMedia = verdict.canSendPolls = verdict.canSendStickers = false;
       } else if (!verdict.isAdmin) {
-        if (restricted(defaults, 'send_media')) verdict.canSendMedia = verdict.canSendVoices = false;
+        if (restricted(defaults, 'send_media')) {
+          verdict.canSendMedia = verdict.canSendVoices = verdict.canSendVideoMessages = false;
+        }
         if (restricted(defaults, 'send_voices')) verdict.canSendVoices = false;
+        if (restricted(defaults, 'send_roundvideos')) verdict.canSendVideoMessages = false;
         if (restricted(defaults, 'send_polls')) verdict.canSendPolls = false;
         if (restricted(defaults, 'send_stickers')) verdict.canSendStickers = false;
       }
@@ -7487,25 +7507,28 @@ const ChatManager = {
     this.setupVoice(host);
   },
 
-  /** The microphone of the message field: voice messages and dictation. */
+  /** The microphone and the camera of the message field: voice messages,
+   *  video messages and dictation. */
   setupVoice(host) {
     const area = host.closest('.input-area');
     if (!this.composer || !area || !this.elements.sendBtn || typeof VoiceComposer === 'undefined') return;
     const attachments = () => typeof FileAttach !== 'undefined' && FileAttach && FileAttach.hasPending();
+    const allowed = (right) => {
+      const permissions = this.currentPermissions;
+      return !this.editContext && !attachments()
+        && !(permissions && (permissions.canSend === false || permissions[right] === false));
+    };
     this.voice = VoiceComposer.attach(area, {
       sendButton: this.elements.sendBtn,
       chat: () => (this.currentDialog ? VoiceTranscripts.chatOf(this.currentDialog.id) : null),
       texts: () => Array.from(document.querySelectorAll('#messages-list .message-text'))
         .slice(-40).map((node) => node.textContent),
-      canSend: () => {
-        const permissions = this.currentPermissions;
-        return !this.editContext && !attachments()
-          && !(permissions && (permissions.canSend === false || permissions.canSendVoices === false));
-      },
+      canSend: () => allowed('canSendVoices'),
+      canSendVideo: () => allowed('canSendVideoMessages'),
       canType: () => !(attachments() && FileAttach.captionAllowed && !FileAttach.captionAllowed()),
       isEmpty: () => this.composer.isEmpty() && !attachments(),
       insert: (text) => this.composer.insertWords(text),
-      send: (recording) => this.sendVoice(recording),
+      send: (recording) => this.sendRecording(recording),
       focus: () => this.composer.focus(),
     });
   },
@@ -7774,27 +7797,19 @@ const ChatManager = {
   },
 
   /**
-   * Send a voice message recorded here, as an answer if one is being
-   * written. Its bubble is there at once, with the real waveform.
+   * Send a voice or a video message recorded here, as an answer if one is
+   * being written. Its bubble is there at once, as it will be when sent.
    *
-   * @param {{blob: Blob, seconds: number, waveform: string}} recording
+   * @param {Object} recording - see `VoiceComposer`, `send`.
    */
-  async sendVoice(recording) {
+  async sendRecording(recording) {
     const account = AccountsComponent.getCurrentAccount();
     if (!this.currentDialog || !account || !account.session_id) return;
 
     const dialogId = this.currentDialog.id;
     const replyTo = (this.replyContext && this.replyContext.msg_id) || 0;
     const tempId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const item = {
-      media_type: 'voice',
-      media_details: {
-        id: tempId,
-        pending: true,
-        duration: Math.round(recording.seconds),
-        waveform_hex: recording.waveform,
-      },
-    };
+    const item = RecordedMessage.item(recording, tempId);
     const tempMessage = {
       id: tempId, text: '', date: this.serverNow(), out: true, pending: true, content: [item], ...item,
     };
@@ -7806,46 +7821,40 @@ const ChatManager = {
     this.addNewMessage(ChatManager.normalizeMessage(tempMessage) || tempMessage);
     this.scrollToBottom();
     this.readOnSend();
-    await this.deliverVoice({ recording, sessionId: account.session_id, dialogId, replyTo, tempId, tempMessage });
+    await this.deliverRecording({ recording, sessionId: account.session_id, dialogId, replyTo, tempId, tempMessage });
   },
 
-  async deliverVoice(outgoing) {
+  async deliverRecording(outgoing) {
     const { recording, sessionId, dialogId, replyTo, tempId, tempMessage } = outgoing;
-    this.unsentVoices.set(tempId, outgoing);
-    let path = null;
+    this.unsentRecordings.set(tempId, outgoing);
     try {
-      path = await LocalFiles.saveTemporary(recording.blob, 'voice.ogg');
-      if (!path) throw new Error('The recording could not be saved');
-      const options = {
-        mode: 'advanced',
-        content: { voices: [{ file: path, waveform: recording.waveform }] },
-      };
-      const request = replyTo
-        ? WebSocketManager.replyMessage(sessionId, dialogId, replyTo, '', options)
-        : WebSocketManager.sendMessage(sessionId, dialogId, Object.assign({ text: '' }, options));
-      const response = await OutgoingMessages.track({ sessionId, dialogId, message: tempMessage }, request);
-      this.unsentVoices.delete(tempId);
+      const response = await RecordedMessage.deliver(recording, (content) => {
+        const options = { mode: 'advanced', content };
+        const request = replyTo
+          ? WebSocketManager.replyMessage(sessionId, dialogId, replyTo, '', options)
+          : WebSocketManager.sendMessage(sessionId, dialogId, Object.assign({ text: '' }, options));
+        return OutgoingMessages.track({ sessionId, dialogId, message: tempMessage }, request);
+      });
+      this.unsentRecordings.delete(tempId);
       this.confirmSentMessage(tempId, response, '', { dialogId, count: 1 });
     } catch (error) {
-      console.error('❌ Failed to send a voice message:', error);
+      console.error('❌ Failed to send a recording:', error);
       this.markMessageFailed(tempId);
       Toast.fromError(error, {
         action: CONSTANTS.API_METHODS.SEND_MESSAGE,
-        titleKey: 'voice.send_failed',
-        onRetry: () => this.retryVoice(tempId),
+        titleKey: RecordedMessage.failedKey(recording),
+        onRetry: () => this.retryRecording(tempId),
       });
-    } finally {
-      if (path) LocalFiles.removeTemporary(path);
     }
   },
 
-  /** Send a voice message that failed once more, from its bubble. */
-  retryVoice(tempId) {
-    const outgoing = this.unsentVoices.get(tempId);
+  /** Send a recording that failed once more, from its bubble. */
+  retryRecording(tempId) {
+    const outgoing = this.unsentRecordings.get(tempId);
     if (!outgoing) return;
-    this.unsentVoices.delete(tempId);
+    this.unsentRecordings.delete(tempId);
     this.updatePendingMessage(tempId, { pending: true, failed: false });
-    this.deliverVoice(outgoing);
+    this.deliverRecording(outgoing);
   },
 
   /**

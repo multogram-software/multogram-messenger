@@ -10,9 +10,10 @@
  *     the clipboard — is kept in the temp folder first, so it is sent
  *     like any file.
  *   - Pending preview strip above the input pill with per-item
- *     subtype toggles (Audio ↔ Voice, Video ↔ Round). The last user
- *     choice is kept in the application state (`StateStore`) so
- *     subsequent files of the same family inherit it.
+ *     subtype toggles (Audio ↔ Voice, Video ↔ Round) and, for a round
+ *     video, its shape. The last user choice is kept in the
+ *     application state (`StateStore`) so subsequent files of the same
+ *     family inherit it.
  *   - "Send as" switch for the batch: as media (photos and videos shown
  *     in the chat, compressed by Telegram; music as a player) or as files
  *     (documents in their original quality). The choice is remembered;
@@ -118,6 +119,7 @@ const FileAttach = (function () {
     nextId: 1,
     audioPreference: SUBTYPE.AUDIO,
     videoPreference: SUBTYPE.VIDEO,
+    shapePreference: 'circle',
     // The remembered "send as" choice, and the current batch's (which a
     // mixed batch may have switched to files).
     sendAsPreference: SEND_AS.MEDIA,
@@ -184,6 +186,7 @@ const FileAttach = (function () {
       if (saved.video === SUBTYPE.VIDEO || saved.video === SUBTYPE.ROUND) {
         this.videoPreference = saved.video;
       }
+      if (VideoShapes.isKnown(saved.shape)) this.shapePreference = saved.shape;
       if (saved.sendAs === SEND_AS.MEDIA || saved.sendAs === SEND_AS.FILES) {
         this.sendAsPreference = saved.sendAs;
         if (this.pending.length === 0) this.sendAs = saved.sendAs;
@@ -194,6 +197,7 @@ const FileAttach = (function () {
       StateStore.set(CONSTANTS.STATE_KEYS.ATTACHMENTS, {
         audio: this.audioPreference,
         video: this.videoPreference,
+        shape: this.shapePreference,
         sendAs: this.sendAsPreference,
       });
     },
@@ -509,6 +513,11 @@ const FileAttach = (function () {
           case 'toggle-subtype':
             this.toggleSubtype(id);
             break;
+          case 'shape': {
+            const shape = VideoShapePicker.choose(button, this.shapesLocked());
+            if (shape) this.setShape(shape);
+            break;
+          }
           case 'send-as':
             if (button.getAttribute('aria-disabled') === 'true') {
               this.notify('attach.media_unavailable', 'warning');
@@ -525,6 +534,7 @@ const FileAttach = (function () {
     renderPreviewStrip() {
       const $strip = this.elements.previewStrip;
       if (!$strip) return;
+      this.checkEffects();
 
       if (this.pending.length === 0) {
         $strip.classList.add('hidden');
@@ -536,6 +546,14 @@ const FileAttach = (function () {
       $strip.classList.toggle('is-files', this.sendAs === SEND_AS.FILES);
       $strip.innerHTML = this.renderStripHead() +
         `<div class="attach-strip-items">${this.pending.map((item) => this.renderChip(item)).join('')}</div>`;
+    },
+
+    /** Ask once whether this account can choose a shape, when it matters. */
+    checkEffects() {
+      if (!this.pending.some((item) => this.isRound(item)) || VideoEffects.known()) return;
+      VideoEffects.check().then(() => {
+        if (VideoEffects.known()) this.renderPreviewStrip();
+      });
     },
 
     /** The "send as" switch, shown while the batch has something besides plain files. */
@@ -565,6 +583,7 @@ const FileAttach = (function () {
       const safeName = this.escapeHtml(item.name);
       const sizeLabel = item.size != null ? this.formatBytes(item.size) : '';
       const subtypeBadge = this.sendAs === SEND_AS.FILES ? '' : this.subtypeBadge(item);
+      const shapes = this.isRound(item) ? VideoShapePicker.markup(this.shape(), this.shapesLocked()) : '';
       const thumbHtml = this.renderThumb(item);
 
       const removeLabel = this.escapeHtml(I18n.t('file_attach.remove'));
@@ -573,7 +592,7 @@ const FileAttach = (function () {
           ${thumbHtml}
           <div class="attach-chip-body">
             <div class="attach-chip-name" title="${safeName}">${safeName}</div>
-            <div class="attach-chip-meta">${sizeLabel}${subtypeBadge}</div>
+            <div class="attach-chip-meta">${sizeLabel}${subtypeBadge}${shapes}</div>
           </div>
           <button class="attach-chip-remove" type="button" data-action="remove" data-id="${item.id}" aria-label="${removeLabel}" data-i18n-aria-label="file_attach.remove">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
@@ -586,19 +605,50 @@ const FileAttach = (function () {
       return item.family === 'image' || item.family === 'gif' || item.family === 'video';
     },
 
+    /** Whether the item goes out as a video message. */
+    isRound(item) {
+      return item.family === 'video' && item.subtype === SUBTYPE.ROUND && this.sendAs === SEND_AS.MEDIA;
+    },
+
+    /** Why a video message has to be a circle here; '' when it does not. */
+    shapesLocked() {
+      const effects = VideoEffects.known();
+      return effects ? effects.reason : '';
+    },
+
+    /** The shape of a video message sent now. */
+    shape() {
+      return this.shapesLocked() ? 'circle' : this.shapePreference;
+    },
+
+    setShape(name) {
+      this.shapePreference = name;
+      this.savePreferences();
+      this.renderPreviewStrip();
+    },
+
+    /** How the item is shown, as a message's media says it (API.md). */
+    displayEvents(item) {
+      const shape = this.shape();
+      return this.isRound(item) && shape !== 'circle'
+        ? [{ pts: 0, instant: true, type: 'shape', shape }]
+        : undefined;
+    },
+
     renderThumb(item) {
-      const isRound = item.family === 'video' && item.subtype === SUBTYPE.ROUND && this.sendAs === SEND_AS.MEDIA;
-      const roundClass = isRound ? ' is-round' : '';
+      const shape = this.isRound(item) ? this.shape() : '';
+      const roundClass = !shape ? '' : shape === 'circle' ? ' is-round' : ' is-shaped';
+      const shapeStyle = roundClass === ' is-shaped' ? ` style="--video-shape: ${VideoShapes.clip(shape)}"` : '';
       const fileBadge = this.sendAs === SEND_AS.FILES ? ' is-file' : '';
 
       if (this.isVisual(item)) {
         if (item.thumb) {
-          return `<img class="attach-chip-thumb${roundClass}${fileBadge}" src="${this.escapeHtml(item.thumb)}" alt="" />`;
+          return `<img class="attach-chip-thumb${roundClass}${fileBadge}"${shapeStyle} src="${this.escapeHtml(item.thumb)}" alt="" />`;
         }
         if (item.thumbState === 'failed') {
           return `<div class="attach-chip-thumb attach-chip-icon${fileBadge}">${this.iconSvg(item.family === 'video' ? 'video' : 'file')}</div>`;
         }
-        return `<div class="attach-chip-thumb is-loading${roundClass}"></div>`;
+        return `<div class="attach-chip-thumb is-loading${roundClass}"${shapeStyle}></div>`;
       }
       if (item.family === 'audio' && this.sendAs === SEND_AS.MEDIA) {
         const iconKind = item.subtype === SUBTYPE.VOICE ? 'voice' : 'audio';
@@ -879,43 +929,11 @@ const FileAttach = (function () {
       this.notifyChange();
     },
 
-    /**
-     * Reflect a subtype change on the chip without touching the
-     * thumbnail image. For video the thumb shape switches between
-     * rounded-square and circle; for audio the icon swaps between
-     * the music note and the microphone glyph.
-     */
+    /** Draw the chip anew for another subtype; its thumbnail is kept. */
     applyChipSubtype(item) {
       const chip = this.chipElement(item.id);
-      if (!chip) return;
-
-      chip.setAttribute('data-subtype', item.subtype || '');
-
-      const toggle = chip.querySelector('.attach-chip-toggle');
-      if (toggle) {
-        if (item.family === 'audio') {
-          const key = item.subtype === SUBTYPE.VOICE ? 'file_attach.subtype_voice' : 'file_attach.subtype_audio';
-          toggle.textContent = I18n.t(key);
-          toggle.setAttribute('data-i18n', key);
-        } else if (item.family === 'video') {
-          const key = item.subtype === SUBTYPE.ROUND ? 'file_attach.subtype_round' : 'file_attach.subtype_video';
-          toggle.textContent = I18n.t(key);
-          toggle.setAttribute('data-i18n', key);
-        }
-      }
-
-      const thumb = chip.querySelector('.attach-chip-thumb');
-      if (!thumb) return;
-
-      if (item.family === 'video') {
-        thumb.classList.toggle('is-round', item.subtype === SUBTYPE.ROUND);
-        return;
-      }
-
-      if (item.family === 'audio' && thumb.classList.contains('attach-chip-icon')) {
-        const iconKind = item.subtype === SUBTYPE.VOICE ? 'voice' : 'audio';
-        thumb.innerHTML = this.iconSvg(iconKind);
-      }
+      if (chip) chip.outerHTML = this.renderChip(item);
+      this.checkEffects();
     },
 
     clearPending() {
@@ -1001,10 +1019,12 @@ const FileAttach = (function () {
       if (this.pending.length === 0) return null;
 
       const content = {};
-      const push = (key, path) => {
+      const push = (key, entry) => {
         if (!content[key]) content[key] = [];
-        content[key].push(path);
+        content[key].push(entry);
       };
+      const shape = this.shape();
+      const round = (path) => (shape === 'circle' ? path : { file: path, shape });
 
       for (const item of this.pending) {
         if (this.sendAs === SEND_AS.FILES) {
@@ -1014,7 +1034,10 @@ const FileAttach = (function () {
         switch (item.family) {
           case 'image': push(CATEGORY.PHOTO, item.path); break;
           case 'gif':   push(CATEGORY.GIF, item.path); break;
-          case 'video': push(item.subtype === SUBTYPE.ROUND ? CATEGORY.VIDEO_NOTE : CATEGORY.VIDEO, item.path); break;
+          case 'video':
+            if (item.subtype === SUBTYPE.ROUND) push(CATEGORY.VIDEO_NOTE, round(item.path));
+            else push(CATEGORY.VIDEO, item.path);
+            break;
           case 'audio': push(item.subtype === SUBTYPE.VOICE ? CATEGORY.VOICE : CATEGORY.AUDIO, item.path); break;
           default:      push(CATEGORY.DOCUMENT, item.path); break;
         }

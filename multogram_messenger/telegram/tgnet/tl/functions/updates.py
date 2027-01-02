@@ -26,9 +26,10 @@ class GetDifference(PlatformBound):
     uses it as a polling fallback in case Telegram routes
     a spontaneous push to a different session sharing the auth_key.
 
-    Telegram Android writes the form without ``pts_limit`` and
-    ``qts_limit`` (#25939651, see ``schema.UPDATES_GET_DIFFERENCE``);
-    the two limits are left out of that form.
+    Telegram Android before layer 239 writes the form without
+    ``pts_limit`` and ``qts_limit`` (#25939651, see
+    ``schema.UPDATES_GET_DIFFERENCE``); the two limits are left out of
+    that form.
     """
     FORMS = schema.UPDATES_GET_DIFFERENCE
 

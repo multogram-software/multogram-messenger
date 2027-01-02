@@ -1356,13 +1356,11 @@ video-round.video-loaded .video-round-thumb {
 	opacity: 0;
 }
 
-/* Progress ring — SVG covers the full circle, rotated so 12 o'clock
-   is the start. The track circle is the soft background ring; the
-   active circle is the accent stroke that grows clockwise. */
-/* Progress ring — single translucent stroke positioned 3px outside
-   the video circle (matches the reference design). The visible
-   stroked portion grows clockwise as `stroke-dashoffset` decreases;
-   `stroke-opacity` on the `<circle>` keeps it soft so the ring
+/* Progress ring — single translucent stroke along the outline of the
+   message, 3px outside the video (`VideoFace.markup`). Its path starts
+   at the top; the visible portion grows clockwise as
+   `stroke-dashoffset` decreases;
+   `stroke-opacity` on the path keeps it soft so the ring
    complements the video instead of competing with it.
    `stroke-dashoffset` is driven by a rAF loop on the JS side (see
    `VideoRound._startSmoothRing`) — that paints at display refresh
@@ -1375,7 +1373,6 @@ video-round .progress-ring {
 	width: calc(100% + 6px);
 	height: calc(100% + 6px);
 	pointer-events: none;
-	transform: rotate(-90deg);
 	z-index: 2;
 }
 
@@ -1903,7 +1900,6 @@ video-round .media-error-overlay {
 	width: calc(100% + 6px);
 	height: calc(100% + 6px);
 	pointer-events: none;
-	transform: rotate(-90deg);
 	z-index: 2;
 }
 
@@ -1949,6 +1945,13 @@ video-round .media-error-overlay {
 	opacity: 0.55;
 	z-index: 4;
 	pointer-events: none;
+}
+
+.media-pending-video_note .video-round-play-btn.is-retry {
+	padding: 0;
+	opacity: 1;
+	pointer-events: auto;
+	cursor: pointer;
 }
 
 .media-pending-video_note .media-pending-spinner {

@@ -36,7 +36,8 @@ Multogram Messenger keeps many Telegram accounts open at the same time. Drop in 
 - **All accounts in one window.** No signing out, no second app, no browser profiles.
 - **A separate proxy for each account.** SOCKS5 or HTTP. If a proxy stops working, its account goes offline. It never falls back to your own address.
 - **Opens `.session` files.** Telethon and Pyrogram, one pair or a whole folder at once.
-- **Turns voice messages into text.** On your own computer, in 50 languages. You can dictate too.
+- **Turns voice messages into text.** On your own computer, in 75 languages. You can dictate too.
+- **Records video messages.** A circle, a heart, a hexagon or a rounded square, from one camera or from two at once.
 - **No server in between.** The app talks to Telegram directly. No sign-up, no telemetry.
 - **Keeps each account's own device.** An account connects as the client named in its `.json`. Nothing is made up.
 
@@ -136,6 +137,7 @@ Choose **Sign in by phone** and enter the number, the code and your two-step ver
 | **Messages** | Format, reply, forward, edit, pin, react, use custom emoji |
 | **Media** | View, send and save photos, video, files and stickers |
 | **Voice** | Record, listen before sending, dictate, read a voice message as text |
+| **Video messages** | Record in four shapes, with one camera or two, watch before sending |
 | **Search** | In a chat and across Telegram, with your folders and archive |
 | **Look** | Dark and light themes, English and Russian |
 
@@ -145,11 +147,23 @@ Large channels and some bots show Telegram's own ads. Telegram asks every app to
 
 ### Voice messages as text
 
-Press one button and read a voice message instead of listening to it. Speech is recognized on your computer, and recordings go nowhere. The first time, the app offers a language pack of about 500 MB. After that it works offline.
+Press one button and read a voice message instead of listening to it. Speech is recognized on your computer, and recordings go nowhere. The first time, the app offers a language pack of about 35 MB. After that it works offline.
+
+The recognition itself is done by [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR), an open-source model published by Telegram.
 
 <p align="center">
   <img src="docs/voice.webp" alt="A Telegram voice message converted to text, and an answer being recorded" width="100%">
 </p>
+
+### Video messages in shapes
+
+Choose a shape, add the second camera if you have one, and record up to a minute. Swap the cameras or move the small picture while you record. You can watch it before it is sent.
+
+<p align="center">
+  <img src="docs/video-message.webp" alt="Recording a heart-shaped Telegram video message from two cameras at once" width="100%">
+</p>
+
+Shapes need Telegram Premium on the account and a recent Telegram version in it: Android 13.5.0 or Desktop 7.6.0. From other accounts the message goes out as a circle.
 
 ## Your sessions stay yours
 
@@ -171,7 +185,7 @@ Telegram updates its API often, and each version of its apps speaks its own laye
 
 | API layers | Telegram for Android | Telegram Desktop | Updated |
 | --- | --- | --- | --- |
-| 221–239 | 12.3.0–13.4.6 | 6.4.0–7.6.0 | 2027-01-01 |
+| 221–239 | 12.3.0–13.5.0 | 6.4.0–7.6.0 | 2027-01-02 |
 
 <!-- layers:end -->
 
@@ -234,7 +248,7 @@ Nothing else.
 <details>
 <summary><b>Which languages and systems does voice to text support?</b></summary>
 
-There are three language packs with 50 languages between them, downloaded from [Hugging Face](https://huggingface.co). You can remove them in the settings. It works on 64-bit Windows, on macOS 11 and newer, and on Linux.
+75 languages. A TinyASR pack is about 35 MB and holds from one to six of them. Three larger packs are there too, they add Filipino and Maltese. All are downloaded from [Hugging Face](https://huggingface.co), and you can remove them in the settings. It works on 64-bit Windows, on macOS 11 and newer, and on Linux.
 </details>
 
 <details>

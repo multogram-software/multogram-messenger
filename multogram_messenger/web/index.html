@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="css/bots.css" />
     <link rel="stylesheet" href="css/composer.css" />
     <link rel="stylesheet" href="css/voice.css" />
+    <link rel="stylesheet" href="css/video-message.css" />
     <link rel="stylesheet" href="css/responsive.css" />
     <link rel="stylesheet" href="standalone/colours.css" />
     <link rel="stylesheet" href="standalone/standalone.css" />
@@ -880,8 +881,20 @@
                     <option value="auto" data-i18n="voice.settings.language_auto">Automatic</option>
                   </select>
                 </div>
-                <div class="speech-packs-title" data-i18n="voice.settings.packs">Language packs</div>
+                <div class="speech-packs-title" id="speech-packs-title" data-i18n="voice.settings.packs">Language packs</div>
                 <div id="speech-packs"></div>
+                <div id="speech-pack-search" class="hidden">
+                  <div class="settings-row">
+                    <span class="settings-row-text">
+                      <span class="settings-row-label" data-i18n="voice.settings.pack_for">Add a language</span>
+                      <span class="settings-row-hint" data-i18n="voice.settings.pack_for_hint">A pack is downloaded once; speech is then recognised without the internet.</span>
+                    </span>
+                    <select id="speech-pack-language">
+                      <option value="en">English</option>
+                    </select>
+                  </div>
+                  <div id="speech-pack-offers"></div>
+                </div>
               </div>
             </div>
           </section>
@@ -1030,6 +1043,11 @@
     <script src="js/ui/media-cache.js"></script>
     <script src="js/ui/media-loader.js"></script>
     <script src="js/ui/playback-controller.js"></script>
+    <!-- Shapes and second cameras of video messages -->
+    <script src="js/video-message/video-shapes.js"></script>
+    <script src="js/video-message/video-display.js"></script>
+    <script src="js/video-message/video-scene.js"></script>
+    <script src="js/video-message/video-face.js"></script>
     <script src="js/ui/custom-emoji.js"></script>
     <script src="js/ui/sticker-renderer.js"></script>
     <script src="js/ui/menu-placement.js"></script>
@@ -1060,15 +1078,24 @@
     <script src="js/ui/components/markup-mode.js"></script>
 
     <!-- Voice: recording, voice messages, speech to text.
-         (js/voice/capture-processor.js is loaded by VoiceRecorder itself.) -->
+         (js/voice/capture-processor.js is loaded by Microphone itself.) -->
     <script src="js/voice/ogg-opus.js"></script>
     <script src="js/voice/voice-sound.js"></script>
+    <script src="js/voice/microphone.js"></script>
     <script src="js/voice/voice-recorder.js"></script>
+    <script src="js/voice/recorded-message.js"></script>
     <script src="js/voice/speech-language.js"></script>
     <script src="js/voice/speech.js"></script>
     <script src="js/voice/speech-pack-view.js"></script>
     <script src="js/voice/speech-setup.js"></script>
     <script src="js/voice/speech-settings.js"></script>
+    <!-- Video messages: shapes, two cameras, recording (used by VoiceComposer). -->
+    <script src="js/video-message/mp4-writer.js"></script>
+    <script src="js/video-message/camera.js"></script>
+    <script src="js/video-message/video-recorder.js"></script>
+    <script src="js/video-message/video-effects.js"></script>
+    <script src="js/video-message/video-shape-picker.js"></script>
+    <script src="js/video-message/video-booth.js"></script>
     <script src="js/voice/voice-composer.js"></script>
     <script src="js/voice/voice-transcripts.js"></script>
 

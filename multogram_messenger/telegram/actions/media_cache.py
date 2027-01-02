@@ -271,14 +271,26 @@ class MediaCache:
         dur, w, h = _get_video_info(str(result))
         return result, dur, w, h
 
-    def get_video_note(self, source_path: str) -> Tuple[Path, float, int]:
-        """Get a Telegram-compatible video note (square MP4, max 640px).
+    def get_video_note(self, source_path: str, recorded: bool = False
+                       ) -> Tuple[Path, float, int, int]:
+        """Get a Telegram-compatible video message (square MP4).
 
-        Returns (cached_path, duration, size).
+        Returns (cached_path, duration, width, height).
+
+        ``recorded`` marks a message the messenger recorded itself: that
+        file is already what Telegram wants, so it is sent as it is. Its
+        frame may be taller than it is wide -- it holds the pictures of two
+        cameras then (see :mod:`tgnet.tl.video_message`).
         """
         source = paths.sendable(source_path)
         if not source.exists():
             raise FileNotFoundError(f"Video note not found: {source}")
+
+        if recorded and _is_video_recording(source):
+            from multogram_messenger.telegram.actions.media_metadata import (
+                read_media_info,
+            )
+            return (source, *read_media_info(str(source)).as_tuple())
 
         fp = _file_fingerprint(str(source))
         cache_key = f"{fp}_videonote"
@@ -287,14 +299,14 @@ class MediaCache:
             cached = self._index.get(cache_key)
             if cached and cached.exists():
                 dur, w, _ = _get_video_info(str(cached))
-                return cached, dur, w
+                return cached, dur, w, w
 
         result = _convert_video_note(source, cache_key)
 
         with self._lock:
             self._index[cache_key] = result
         dur, w, _ = _get_video_info(str(result))
-        return result, dur, w
+        return result, dur, w, w
 
     def get_file(self, source_path: str) -> Path:
         """Get a file as-is (no conversion, just validate existence)."""
@@ -713,6 +725,17 @@ def _convert_gif(source: Path, cache_key: str) -> Path:
     # Fallback: copy as-is (recipient will see it as a regular file).
     shutil.copy2(source, dest)
     return dest
+
+
+def _is_video_recording(path: Path) -> bool:
+    """Whether the file is an MP4 with H.264 in it and its index in front,
+    so it plays while it loads."""
+    with open(path, "rb") as file:
+        head = file.read(4096)
+    # The list of brands at the very start may say "avc1" as well.
+    index = head.find(b"moov")
+    return (head[4:8] == b"ftyp" and index > 0
+            and head.find(b"avc1", index) > 0)
 
 
 def _convert_video_note(source: Path, cache_key: str) -> Path:

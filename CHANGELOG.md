@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.1.0
+
+- Video messages: record one right in the chat, watch it, then send. A circle, a heart, a hexagon or a rounded square. Shapes need Telegram Premium.
+- Two cameras at once: both are in the same video message, and you can swap them or move the small one while recording.
+- Video messages of other people are shown in the shape and with the cameras they were sent with.
+- Speech to text now uses TinyASR, the small open-source model published by Telegram. A language pack is about 35 MB instead of 500 MB and answers in seconds.
+- 75 languages instead of 50. The packs you already have keep working.
+
 ## 1.0.2
 
 - Your own messages stand on the right and everyone else's on the left, as in Telegram: in chats, groups and comments.

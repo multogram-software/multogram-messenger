@@ -3,8 +3,8 @@
  *
  * The microphone of a message field. With the field empty it takes the place
  * of the send button and records a voice message; with text in it, it stays
- * beside the send button and what is said is added to the text. While
- * recording, a bar takes over the field:
+ * beside the send button and what is said is added to the text. Beside it, a
+ * camera records a video message. While recording, a bar takes over the field:
  *
  *   🗑  ● 0:07  ▂▅▇▃▂▆▅▂  ⏸  [→ text]  [send]
  *
@@ -12,18 +12,25 @@
  * text. It belongs to its chat: leaving the chat pauses it, coming back shows
  * it again, and one thrown away can be taken back from the notice.
  *
+ * A video message has a booth over the field (`VideoBooth`). It opens with
+ * the cameras on and nothing recorded, for the user to choose a shape and see
+ * themselves first.
+ *
  * Keys, while recording: Enter sends, Space pauses and goes on, Escape pauses
- * and then throws away.
+ * and then throws away. Before a video message, Enter and Space start it.
  *
  *   const voice = VoiceComposer.attach(area, {
  *     sendButton,                    // the field's own send button
  *     chat: () => 'account:dialog',  // whose recording it is, null: no chat
  *     texts: () => [...],            // messages around, for the language
  *     canSend: () => true,           // voice messages are allowed here
+ *     canSendVideo: () => true,      // and video messages; optional
  *     canType: () => true,           // the field takes text
  *     isEmpty: () => true,           // nothing to send in the field
  *     insert(text) {},               // add recognised text to the field
- *     send(recording) {},            // { blob, seconds, waveform }
+ *     send(recording) {},            // { kind, blob, seconds } and for a voice
+ *                                    // { waveform }, for a video { width,
+ *                                    // height, events, picture }
  *     focus() {},                    // back to the field
  *   });
  *   voice.update();                  // the field or the permissions changed
@@ -49,6 +56,8 @@ const VoiceComposer = (function () {
 
   const ICONS = {
     microphone: svg(22, '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/>'),
+    camera: svg(22, '<rect x="2.8" y="6" width="12.4" height="12" rx="3.4"/><path d="m15.2 10.6 4.5-2.7a1 1 0 0 1 1.5.9v6.4a1 1 0 0 1-1.5.9l-4.5-2.7"/>'),
+    record: svg(20, '<circle cx="12" cy="12" r="6.5"/>', true),
     discard: svg(20, '<path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="m6 7 1 12a1.5 1.5 0 0 0 1.5 1.4h7A1.5 1.5 0 0 0 17 19l1-12"/>'),
     pause: svg(20, '<rect x="6.8" y="5.5" width="3.8" height="13" rx="1.4"/><rect x="13.4" y="5.5" width="3.8" height="13" rx="1.4"/>', true),
     play: svg(20, '<path d="M9.55 6.04 17.93 11.1a1.05 1.05 0 0 1 0 1.8l-8.38 5.06A1.05 1.05 0 0 1 8 17.06V6.94a1.05 1.05 0 0 1 1.55-.9z"/>', true),
@@ -63,6 +72,23 @@ const VoiceComposer = (function () {
     const whole = Math.floor(seconds);
     return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
   }
+
+  // What the two kinds of recording are called.
+  const TEXTS = {
+    voice: {
+      title: 'voice.recording', continue: 'voice.continue', listen: 'voice.listen', send: 'voice.send',
+      interrupted: 'voice.interrupted', failed: 'voice.error.failed',
+    },
+    video: {
+      title: 'video_message.recording', continue: 'video_message.continue', listen: 'video_message.watch',
+      send: 'video_message.send', interrupted: 'video_message.interrupted', limit: 'video_message.limit',
+      failed: 'video_message.error.failed',
+    },
+  };
+
+  /** Why a recording did not start, in words. */
+  const problem = (error) => (
+    `${error.device === 'camera' ? 'video_message' : 'voice'}.error.${error.reason || 'failed'}`);
 
   /** Every composer's recordings: chat → { recorder, ... } waiting there. */
   const kept = new Map();
@@ -209,12 +235,36 @@ const VoiceComposer = (function () {
       this.button.setAttribute('data-tooltip-placement', 'top');
       this.button.addEventListener('click', () => this.begin());
       options.sendButton.before(this.button);
+      this.camera = this.cameraButton();
 
       this.onKey = (event) => this.handleKey(event);
       document.addEventListener('keydown', this.onKey, true);
       this.unsubscribe = Speech.subscribe(() => this.update());
       Speech.ready();
       this.sync();
+    }
+
+    /** The button of video messages; null where the field sends none. */
+    cameraButton() {
+      if (!this.options.canSendVideo) return null;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'btn-icon voice-btn';
+      button.hidden = true;
+      button.innerHTML = ICONS.camera;
+      button.setAttribute('data-tooltip-placement', 'top');
+      ['tooltip', 'aria-label'].forEach((name) => {
+        button.setAttribute(name === 'tooltip' ? 'data-tooltip' : name, I18n.t('video_message.record'));
+        button.setAttribute(`data-i18n-${name}`, 'video_message.record');
+      });
+      button.addEventListener('click', () => this.beginVideo());
+      this.button.before(button);
+      this.unwatch = Camera.subscribe(() => this.update());
+      VideoRecorder.ready().then((can) => {
+        this.films = can;
+        this.update();
+      });
+      return button;
     }
 
     // ------------------------------------------------------------- button
@@ -230,6 +280,7 @@ const VoiceComposer = (function () {
     update() {
       const purpose = this.purpose;
       this.button.hidden = !purpose;
+      if (this.camera) this.camera.hidden = !this.canFilm;
       // Alone, it stands where the send button does.
       this.area.classList.toggle('has-voice-only', !!purpose && this.options.isEmpty());
       const label = purpose === 'text' ? 'voice.dictate' : 'voice.record';
@@ -239,6 +290,12 @@ const VoiceComposer = (function () {
         this.button.setAttribute('data-i18n-aria-label', label);
       }
       if (this.take) this.render();
+    }
+
+    /** Whether a video message can be made here now. */
+    get canFilm() {
+      const { chat, isEmpty, canSendVideo } = this.options;
+      return !!this.films && Camera.count() > 0 && !!chat() && isEmpty() && canSendVideo();
     }
 
     /** The language the speech in this chat is in, by all signs. */
@@ -290,35 +347,87 @@ const VoiceComposer = (function () {
         if (found) Toast.show({ messageKey: 'voice.pack.arrived', variant: 'success', dedupeKey: 'speech-arrived' });
         return;
       }
-      const take = {
+      const take = this.newTake('voice', purpose);
+      take.recorder = VoiceRecorder.create(this.handlers(take));
+      this.show(take);
+      await this.record(take);
+    }
+
+    newTake(kind, purpose) {
+      return {
+        kind,
         state: 'starting',
         purpose,
         recorder: null,
-        sound: null,
         player: null,
         job: null,
         progress: null,
       };
-      take.recorder = VoiceRecorder.create({
+    }
+
+    handlers(take) {
+      return {
         onLevel: (level, seconds) => {
           if (this.take !== take || !this.bar) return;
           this.bar.rail.push();
           this.bar.time.textContent = time(seconds);
         },
-        onInterrupted: () => this.interrupted(take),
+        onInterrupted: (reason) => this.interrupted(take, reason),
+      };
+    }
+
+    /** Open the booth: the cameras go on, nothing is recorded yet. */
+    async beginVideo() {
+      if (this.take || this.opening || !this.canFilm) return;
+      this.opening = true;
+      const { chat } = this;
+      const { allowed, reason } = await VideoEffects.check();
+      this.opening = false;
+      if (this.take || this.chat !== chat || !this.canFilm) return;
+      const take = this.newTake('video', 'message');
+      take.state = 'ready';
+      take.reason = reason;
+      take.recorder = VideoRecorder.create({
+        ...VideoBooth.choice(),
+        effects: allowed,
+        ...this.handlers(take),
+        onChange: () => {
+          if (this.take !== take) return;
+          take.booth.update();
+          this.render();
+        },
+        onSecondFailed: (error) => {
+          const messageKey = error.reason === 'missing' ? 'video_message.second_missing' : problem(error);
+          Toast.show({ messageKey, variant: 'info', dedupeKey: 'second-camera' });
+        },
       });
-      this.show(take);
-      await this.record(take);
+      if (!(await this.claim(take, () => this.show(take)))) return;
+      try {
+        await take.recorder.look();
+      } catch (error) {
+        release(take);
+        if (take.gone || this.take !== take) return;
+        console.warn('The camera did not open:', error);
+        Toast.error({ messageKey: problem(error) });
+        this.drop(take);
+      }
+    }
+
+    /** Nothing else records or plays from now on. */
+    async claim(take, show) {
+      if (typeof PlaybackController !== 'undefined') PlaybackController.pause();
+      if (live && live.take !== take) await live.field.pause(live.take);
+      if (show && !this.take) show();
+      if (this.take !== take) return false;
+      live = { field: this, take };
+      return true;
     }
 
     /** Start, or go on after a pause. */
     async record(take) {
       this.stopListening(take);
       // Listening to something while recording would record that too.
-      if (typeof PlaybackController !== 'undefined') PlaybackController.pause();
-      if (live && live.take !== take) await live.field.pause(live.take);
-      if (this.take !== take) return;
-      live = { field: this, take };
+      if (!(await this.claim(take))) return;
       take.state = 'starting';
       this.render();
       try {
@@ -327,7 +436,7 @@ const VoiceComposer = (function () {
         release(take);
         if (take.gone) return;
         console.warn('Recording did not start:', error);
-        Toast.error({ messageKey: `voice.error.${error.reason || 'failed'}` });
+        Toast.error({ messageKey: problem(error) });
         if (take.recorder.seconds > 0) {
           take.state = 'paused';
           if (this.take === take) this.render();
@@ -347,6 +456,8 @@ const VoiceComposer = (function () {
     }
 
     async pause(take) {
+      // A booth with nothing recorded in it has nothing to keep.
+      if (take.state === 'ready') take.field.drop(take);
       if (take.state !== 'recording' && take.state !== 'starting') return;
       take.state = 'paused';
       await take.recorder.pause();
@@ -354,18 +465,24 @@ const VoiceComposer = (function () {
       if (this.take === take) this.render();
     }
 
-    interrupted(take) {
+    interrupted(take, reason) {
       release(take);
       if (take.state === 'recording') take.state = 'paused';
       if (this.take !== take) return;
       this.render();
-      Toast.show({ messageKey: 'voice.interrupted', variant: 'info' });
+      const messageKey = TEXTS[take.kind][reason === 'limit' ? 'limit' : 'interrupted'];
+      if (messageKey) Toast.show({ messageKey, variant: 'info' });
     }
 
     // --------------------------------------------------------- outcomes
 
+    /** Whether the chat takes a recording of this kind. */
+    takes(kind) {
+      return kind === 'video' ? this.options.canSendVideo() : this.options.canSend();
+    }
+
     async send(take) {
-      if (take.busy || !this.options.canSend()) return;
+      if (take.busy || !this.takes(take.kind)) return;
       take.busy = true;
       this.stopListening(take);
       await this.pause(take);
@@ -381,22 +498,24 @@ const VoiceComposer = (function () {
         return;
       }
       try {
-        const blob = await take.recorder.sound();
+        const { recorder } = take;
+        const blob = await recorder.file();
         if (left()) {
           take.busy = false;
           return;
         }
         const recording = {
+          kind: take.kind,
           blob,
-          seconds: take.recorder.seconds,
-          waveform: VoiceSound.waveform(take.recorder.levels),
+          seconds: recorder.seconds,
+          ...(take.kind === 'video' ? recorder.describe() : { waveform: VoiceSound.waveform(recorder.levels) }),
         };
         this.drop(take);
         this.options.send(recording);
       } catch (error) {
         console.error('Recording could not be finished:', error);
         take.busy = false;
-        Toast.error({ messageKey: 'voice.error.failed' });
+        Toast.error({ messageKey: TEXTS[take.kind].failed });
       }
     }
 
@@ -429,7 +548,7 @@ const VoiceComposer = (function () {
         take.state = 'recognizing';
         take.progress = { done: 0, total: 0, text: '' };
         this.render();
-        const samples = await VoiceSound.decode(await take.recorder.sound());
+        const samples = await VoiceSound.decode(await take.recorder.file());
         if (!current()) return;
         const work = Speech.recognize(samples, {
           language: found.language,
@@ -529,12 +648,12 @@ const VoiceComposer = (function () {
         return;
       }
       if (typeof PlaybackController !== 'undefined') PlaybackController.pause();
-      const url = URL.createObjectURL(await take.recorder.sound());
+      const url = URL.createObjectURL(await take.recorder.file());
       if (this.take !== take || take.state !== 'paused') {
         URL.revokeObjectURL(url);
         return;
       }
-      const player = new Audio(url);
+      const player = take.booth ? take.booth.review(url) : new Audio(url);
       take.player = player;
       take.playerUrl = url;
       const paint = () => {
@@ -572,6 +691,7 @@ const VoiceComposer = (function () {
       const player = take.player;
       take.player = null;
       player.pause();
+      if (take.booth) take.booth.endReview();
       URL.revokeObjectURL(take.playerUrl);
       if (this.take === take && this.bar) this.bar.rail.progress = null;
     }
@@ -580,11 +700,15 @@ const VoiceComposer = (function () {
 
     show(take) {
       this.take = take;
+      take.field = this;
+      if (take.kind === 'video') {
+        take.booth = VideoBooth.open(this.area.parentElement, take.recorder, { reason: take.reason });
+      }
       const element = document.createElement('div');
       element.className = 'voice-bar';
       element.tabIndex = -1;
       element.setAttribute('role', 'group');
-      element.setAttribute('aria-label', I18n.t('voice.recording'));
+      element.setAttribute('aria-label', I18n.t(TEXTS[take.kind].title));
       element.innerHTML = `
         <button type="button" class="btn-icon voice-bar-discard" data-act="discard">${ICONS.discard}</button>
         <button type="button" class="btn-icon voice-bar-listen" data-act="listen">${ICONS.play}</button>
@@ -592,6 +716,7 @@ const VoiceComposer = (function () {
         <span class="voice-bar-time" role="timer">0:00</span>
         <span class="voice-bar-rail"><canvas></canvas></span>
         <span class="voice-bar-words" aria-live="polite"></span>
+        <span class="voice-bar-hint"></span>
         <button type="button" class="btn-icon voice-bar-toggle" data-act="toggle"></button>
         <button type="button" class="btn-icon voice-bar-text" data-act="text">${ICONS.text}</button>
         <button type="button" class="send-btn voice-bar-send" data-act="send">${ICONS.send}</button>
@@ -605,6 +730,7 @@ const VoiceComposer = (function () {
         listen: part('listen'),
         time: part('time'),
         words: part('words'),
+        hint: part('hint'),
         toggle: part('toggle'),
         text: part('text'),
         send: part('send'),
@@ -624,6 +750,10 @@ const VoiceComposer = (function () {
       if (this.bar) {
         this.bar.rail.destroy();
         this.bar.element.remove();
+      }
+      if (this.take && this.take.booth) {
+        this.take.booth.close();
+        this.take.booth = null;
       }
       this.bar = null;
       this.take = null;
@@ -647,22 +777,25 @@ const VoiceComposer = (function () {
         else this.pause(take);
       } else if (name === 'text') this.toText(take);
       else if (name === 'send') {
-        if (this.sends(take)) this.send(take);
+        if (take.state === 'ready') this.record(take);
+        else if (this.sends(take)) this.send(take);
         else this.toText(take);
       }
     }
 
     /** Whether the round button sends; otherwise it turns into text. */
     sends(take) {
-      return take.purpose === 'message' && this.options.canSend();
+      return take.purpose === 'message' && this.takes(take.kind);
     }
 
     render() {
       const { take, bar } = this;
       if (!take || !bar) return;
       const running = take.state === 'recording' || take.state === 'starting';
+      const ready = take.state === 'ready';
       const playing = !!take.player && !take.player.paused;
       const sends = this.sends(take);
+      const texts = TEXTS[take.kind];
       const label = (button, key) => {
         button.setAttribute('data-tooltip', I18n.t(key));
         button.setAttribute('aria-label', I18n.t(key));
@@ -675,18 +808,21 @@ const VoiceComposer = (function () {
 
       bar.element.dataset.state = take.state;
       const recognizing = take.state === 'recognizing';
-      icon(bar.discard, recognizing ? 'cancel' : 'discard');
-      label(bar.discard, recognizing ? 'voice.cancel' : 'voice.discard');
+      icon(bar.discard, recognizing || ready ? 'cancel' : 'discard');
+      label(bar.discard, recognizing ? 'voice.cancel' : ready ? 'video_message.close' : 'voice.discard');
       icon(bar.listen, playing ? 'pause' : 'play');
-      label(bar.listen, playing ? 'voice.pause' : 'voice.listen');
-      icon(bar.toggle, running ? 'pause' : 'microphone');
-      label(bar.toggle, running ? 'voice.pause' : 'voice.continue');
+      label(bar.listen, playing ? 'voice.pause' : texts.listen);
+      icon(bar.toggle, running ? 'pause' : take.kind === 'video' ? 'camera' : 'microphone');
+      label(bar.toggle, running ? 'voice.pause' : texts.continue);
+      bar.toggle.hidden = !running && take.recorder.full;
       label(bar.text, 'voice.to_text');
-      bar.text.hidden = !sends || !Speech.isAvailable() || !this.options.canType();
-      icon(bar.send, sends ? 'send' : 'text');
-      label(bar.send, sends ? 'voice.send' : 'voice.to_text');
+      bar.text.hidden = take.kind === 'video' || !sends || !Speech.isAvailable() || !this.options.canType();
+      bar.hint.textContent = ready ? I18n.t(take.reason ? 'video_message.ready' : 'video_message.choose') : '';
+      icon(bar.send, ready ? 'record' : sends ? 'send' : 'text');
+      label(bar.send, ready ? 'video_message.start' : sends ? texts.send : 'voice.to_text');
+      bar.send.classList.toggle('is-record', ready);
       // Nothing to send yet, or on its way already.
-      bar.send.disabled = take.state === 'starting' && !take.recorder.seconds;
+      bar.send.disabled = ready ? !take.recorder.ready : take.state === 'starting' && !take.recorder.seconds;
 
       if (!take.player) bar.time.textContent = time(take.recorder.seconds);
       bar.rail.show(take.recorder.levels, running);
@@ -718,19 +854,21 @@ const VoiceComposer = (function () {
       if (!this.area.isConnected || !this.area.offsetParent) return;
       if (document.body.classList.contains('modal-open') || document.querySelector('.dialog-overlay-show')) return;
       const target = event.target;
-      const inside = this.bar.element.contains(target);
+      const inside = this.bar.element.contains(target)
+        || (!!take.booth && take.booth.element.contains(target));
       if (!inside && target !== document.body) return;
       // A focused button is pressed by the browser itself.
       const onButton = inside && target.closest('button');
       let handled = true;
       if (event.key === 'Escape') {
-        if (take.state === 'recognizing') this.act('discard');
+        if (take.state === 'recognizing' || take.state === 'ready') this.act('discard');
         else if (take.state === 'paused') this.discard(take);
         else this.pause(take);
       } else if (event.key === 'Enter' && !onButton) {
         this.act('send');
       } else if (event.key === ' ' && !onButton) {
-        if (take.state !== 'recognizing') this.act('toggle');
+        if (take.state === 'ready') this.act('send');
+        else if (take.state !== 'recognizing' && !(take.state === 'paused' && take.recorder.full)) this.act('toggle');
       } else {
         handled = false;
       }
@@ -744,6 +882,8 @@ const VoiceComposer = (function () {
       this.leave();
       document.removeEventListener('keydown', this.onKey, true);
       this.unsubscribe();
+      if (this.unwatch) this.unwatch();
+      if (this.camera) this.camera.remove();
       this.button.remove();
       this.area.classList.remove('has-voice-only', 'is-recording');
     }

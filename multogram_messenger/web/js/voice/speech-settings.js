@@ -2,16 +2,23 @@
  * Messenger - Speech Settings
  *
  * The «Voice» section of the settings: the microphone, the language to expect
- * and the language packs on this computer. The two choices are saved with the
- * rest of the settings (`ModalsComponent`); a pack is downloaded, paused or
- * removed at once.
+ * and the language packs. The two choices are saved with the rest of the
+ * settings (`ModalsComponent`); a pack is downloaded, paused or removed at
+ * once.
+ *
+ * A few packs are listed as they are. Of many, those on this computer are, and
+ * the others are found by their language.
  */
 const SpeechSettings = (function () {
   'use strict';
 
   const MODAL = 'settings-modal';
+  // More packs than this are not listed one under another.
+  const MOST_LISTED = 6;
   const views = new Map();
   let shown = false;
+  // The language whose packs are offered.
+  let sought = '';
 
   const byId = (id) => document.getElementById(id);
 
@@ -37,7 +44,7 @@ const SpeechSettings = (function () {
     const select = byId('voice-microphone');
     const row = byId('voice-microphone-row');
     if (!select || !row) return;
-    const devices = VoiceRecorder.isSupported() ? await VoiceRecorder.microphones() : [];
+    const devices = Microphone.isSupported() ? await Microphone.list() : [];
     const names = new Set(devices.map((device) => device.label));
     row.classList.toggle('hidden', names.size < 2);
     // One that is unplugged now stays chosen.
@@ -51,6 +58,17 @@ const SpeechSettings = (function () {
     if (!select) return;
     const entries = Speech.languages().map(({ code, name }) => ({ value: code, text: name }));
     fill(select, entries, value);
+    const offered = byId('speech-pack-language');
+    fill(offered, entries.filter((entry) => entry.value !== offered.options[0].value), sought);
+  }
+
+  /** The first entry of the list of offers: the language most likely meant. */
+  function seek() {
+    const chosen = SpeechLanguage.chosen();
+    sought = chosen === SpeechLanguage.AUTO ? I18n.current : chosen;
+    const first = byId('speech-pack-language').options[0];
+    first.value = sought;
+    first.textContent = SpeechLanguage.name(sought);
   }
 
   async function act(name, pack) {
@@ -81,21 +99,34 @@ const SpeechSettings = (function () {
     if (!host) return;
     const available = Speech.isAvailable();
     byId('speech-settings').classList.toggle('hidden', !available);
-    byId('voice-settings').classList.toggle('hidden', !available && !VoiceRecorder.isSupported());
+    byId('voice-settings').classList.toggle('hidden', !available && !Microphone.isSupported());
     if (!available) return;
-    Speech.packs().forEach((pack) => {
-      let view = views.get(pack.id);
-      if (!view) {
-        view = SpeechPackView.create({ onAction: act, credit: true });
-        views.set(pack.id, view);
-        host.appendChild(view.element);
-      }
+    const packs = Speech.packs();
+    const many = packs.length > MOST_LISTED;
+    const listed = many ? packs.filter((pack) => pack.state !== 'absent') : packs;
+    const offered = packs.filter((pack) => !listed.includes(pack) && pack.languages.includes(sought));
+    place(host, listed);
+    place(byId('speech-pack-offers'), offered);
+    byId('speech-packs-title').classList.toggle('hidden', !listed.length);
+    byId('speech-pack-search').classList.toggle('hidden', !many);
+  }
+
+  /** Show the packs in their order; those already there stay untouched. */
+  function place(host, packs) {
+    const elements = packs.map((pack) => {
+      if (!views.has(pack.id)) views.set(pack.id, SpeechPackView.create({ onAction: act, credit: true }));
+      const view = views.get(pack.id);
       view.render(pack);
+      return view.element;
     });
+    const same = elements.length === host.children.length
+      && elements.every((element, index) => element === host.children[index]);
+    if (!same) host.replaceChildren(...elements);
   }
 
   async function show() {
     shown = true;
+    seek();
     renderPacks();
     renderMicrophones();
     await Speech.refresh().catch(() => {});
@@ -125,9 +156,16 @@ const SpeechSettings = (function () {
   document.addEventListener('modal-hiding', (event) => {
     if (event.detail.modalId === MODAL) shown = false;
   });
+  document.addEventListener('change', (event) => {
+    if (!shown || event.target.id !== 'speech-pack-language' || event.target.value === sought) return;
+    sought = event.target.value;
+    renderPacks();
+  });
   Speech.subscribe(() => { if (shown) renderPacks(); });
   window.addEventListener('languageChanged', () => {
     if (!shown) return;
+    const first = byId('speech-pack-language').options[0];
+    first.textContent = SpeechLanguage.name(first.value);
     renderPacks();
     renderLanguages(byId('speech-language').value);
   });

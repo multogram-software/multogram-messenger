@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import mimetypes
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -30,8 +30,13 @@ from multogram_messenger.telegram.tgnet.tl.types import (
     InputSingleMedia, DocumentAttributeFilename, DocumentAttributeVideo,
     DocumentAttributeAudio, DocumentAttributeAnimated,
 )
+from multogram_messenger.telegram.tgnet.tl.video_message import (
+    serialize_display, shape_events, shows_two_cameras,
+)
 
-from multogram_messenger.telegram.actions.errors import check_rpc_result
+from multogram_messenger.telegram.actions.errors import (
+    ActionError, check_rpc_result,
+)
 from multogram_messenger.telegram.actions.file_transfer import (
     upload_file as parallel_upload,
 )
@@ -298,28 +303,50 @@ def build_voice_media(conn: AuthConnection, voice_path: str,
     ).serialize()
 
 
-def build_video_note_media(conn: AuthConnection, video_note_path: str,
+def _prepare_video_note(item: Any, layer: int) -> Tuple[Path, bytes]:
+    """The file of a video message and its ``documentAttributeVideo``.
+
+    ``item`` is the path, or a dict with ``file`` and either ``shape`` -- the
+    outline of a message made from any video -- or ``display_events``, which
+    mark a ready recording (see ``MediaCache.get_video_note``) and say how it
+    is shown (:mod:`tgnet.tl.video_message`).
+
+    A client of an older layer has no shapes: the message goes out round.
+    """
+    details = item if isinstance(item, dict) else {}
+    events = details.get("display_events")
+    recorded = events is not None
+    if not recorded:
+        events = shape_events(details.get("shape"))
+    elif (shows_two_cameras(events)
+          and layer < schema.VIDEO_MESSAGE_DISPLAY_LAYER):
+        raise ValueError("A video message of two cameras needs layer "
+                         f"{schema.VIDEO_MESSAGE_DISPLAY_LAYER}, "
+                         f"this account speaks {layer}")
+    display = serialize_display(events)
+
+    path, duration, width, height = get_media_cache().get_video_note(
+        _get_file_path(item), recorded=recorded)
+    return path, DocumentAttributeVideo(
+        duration=duration, w=width, h=height,
+        round_message=True,
+        supports_streaming=True,
+        display_metadata=display,
+    ).serialize(layer)
+
+
+def build_video_note_media(conn: AuthConnection, item: Any,
                            session_path: str = None) -> bytes:
     """Upload a video note and return InputMediaUploadedDocument bytes."""
-    cache = get_media_cache()
-    cached_path, duration, size = cache.get_video_note(video_note_path)
-
-    file_bytes = _upload(conn, str(cached_path),
+    path, attribute = _prepare_video_note(item, conn.layer)
+    file_bytes = _upload(conn, str(path),
                          file_name="video_note.mp4",
                          session_path=session_path)
-
-    attrs = [
-        DocumentAttributeVideo(
-            duration=duration, w=size, h=size,
-            round_message=True,
-            supports_streaming=True,
-        ).serialize(conn.layer),
-    ]
 
     return InputMediaUploadedDocument(
         file_bytes=file_bytes,
         mime_type="video/mp4",
-        attributes=attrs,
+        attributes=[attribute],
     ).serialize()
 
 
@@ -565,18 +592,11 @@ def send_multi_media_message(
                 file_bytes=file_bytes, mime_type=mime,
                 attributes=attrs).serialize()
         elif media_type == "video_note":
-            cache = get_media_cache()
-            cached_path, duration, size = cache.get_video_note(path)
+            cached_path, attribute = _prepare_video_note(item, conn.layer)
             file_bytes = _push(str(cached_path), "video_note.mp4")
-            attrs = [
-                DocumentAttributeVideo(
-                    duration=duration, w=size, h=size,
-                    round_message=True,
-                    supports_streaming=True).serialize(conn.layer),
-            ]
             uploaded_media = InputMediaUploadedDocument(
                 file_bytes=file_bytes, mime_type="video/mp4",
-                attributes=attrs).serialize()
+                attributes=[attribute]).serialize()
         else:
             file_bytes = _push(path, Path(path).name)
             attrs = [DocumentAttributeFilename(
@@ -884,7 +904,7 @@ def build_media_from_content(
     ``voices``, ``audio`` / ``audios``, ``photo`` / ``photos``,
     ``video`` / ``videos``, ``file`` / ``files``, ``video_note`` /
     ``video_notes``. Items may be plain strings (path) or dicts
-    carrying ``{file, spoiler, title, performer, ...}``.
+    carrying ``{file, spoiler, title, performer, shape, ...}``.
 
     Priority when multiple categories are populated (single-media
     sendMedia call): photos → videos → voice → audio → video_notes
@@ -949,7 +969,7 @@ def build_media_from_content(
 
     out = _maybe(
         "video_notes",
-        lambda item, p: build_video_note_media(conn, p, session_path),
+        lambda item, p: build_video_note_media(conn, item, session_path),
     )
     if out is not None: return out
 
@@ -958,6 +978,57 @@ def build_media_from_content(
         lambda item, p: build_file_media(conn, p, session_path),
     )
     return out
+
+
+def send_content(
+    conn: AuthConnection,
+    peer_bytes: bytes,
+    content: Dict[str, Any],
+    text: str = "",
+    session_path: str = None,
+    reply_to_msg_id: int = None,
+    entities_bytes: bytes = None,
+) -> Dict[str, Any]:
+    """Upload the one media item of ``content`` and send it.
+
+    Shapes of video messages belong to Telegram Premium. Where the account
+    is refused one for that, the message goes out round: it is the same
+    message to read, and a mailing does not stop at the accounts without
+    Premium.
+    """
+    def send(what: Dict[str, Any]) -> Dict[str, Any]:
+        media_bytes = build_media_from_content(conn, what, session_path)
+        if media_bytes is None:
+            raise ValueError("Failed to build media from content")
+        return send_media_message(
+            conn=conn, peer_bytes=peer_bytes, text=text,
+            media_bytes=media_bytes, reply_to_msg_id=reply_to_msg_id,
+            entities_bytes=entities_bytes)
+
+    try:
+        return send(content)
+    except ActionError as exc:
+        plain = _without_shape(content)
+        if plain is None or "PREMIUM_ACCOUNT_REQUIRED" not in exc.message:
+            raise
+        log.info("No shapes without Telegram Premium: sending it round")
+        return send(plain)
+
+
+def _without_shape(content: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """``content`` with its video message in the usual circle; ``None`` when
+    it has no shaped one, or one that cannot be shown without its events."""
+    notes = _collect_canonical_media(content).get("video_notes", [])
+    shaped = [item for item in notes if isinstance(item, dict)
+              and (item.get("shape") or item.get("display_events"))]
+    if not shaped or any(shows_two_cameras(item.get("display_events"))
+                         for item in shaped):
+        return None
+    return {"video_notes": [
+        {"file": _get_file_path(item),
+         **({"display_events": []} if isinstance(item, dict)
+            and item.get("display_events") is not None else {})}
+        for item in notes]}
 
 
 def has_media_content(content) -> bool:

@@ -9,6 +9,7 @@
  *   const samples = await VoiceSound.decode(blob);     // Float32Array
  *   VoiceSound.pieces(samples);                        // [Float32Array, ...]
  *   VoiceSound.toBase64(piece);                        // 16-bit little-endian
+ *   VoiceSound.peak(samples);                          // 0…1
  *   VoiceSound.waveform(levels);                       // Telegram's, as hex
  */
 const VoiceSound = (function () {
@@ -111,6 +112,13 @@ const VoiceSound = (function () {
     return btoa(text);
   }
 
+  /** The loudest moment of a sound, 0…1. */
+  function peak(samples) {
+    let loudest = 0;
+    for (let i = 0; i < samples.length; i += 1) loudest = Math.max(loudest, Math.abs(samples[i]));
+    return loudest;
+  }
+
   /** The loudest moment in each of `count` equal parts, 0…1 of the usual peak. */
   function outline(levels, count) {
     if (!levels.length) return new Array(count).fill(0);
@@ -118,9 +126,7 @@ const VoiceSound = (function () {
     for (let index = 0; index < count; index += 1) {
       const from = Math.floor((index * levels.length) / count);
       const to = Math.max(from + 1, Math.floor(((index + 1) * levels.length) / count));
-      let peak = 0;
-      for (let i = from; i < to; i += 1) peak = Math.max(peak, levels[i]);
-      peaks[index] = peak;
+      peaks[index] = levels.slice(from, to).reduce((most, level) => Math.max(most, level), 0);
     }
     const average = peaks.reduce((sum, value) => sum + value, 0) / count;
     const scale = Math.max(average * 1.8, WAVEFORM_FLOOR);
@@ -141,7 +147,7 @@ const VoiceSound = (function () {
     return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
   }
 
-  return { decode, pieces, toBase64, outline, waveform };
+  return { decode, pieces, toBase64, peak, outline, waveform };
 })();
 
 if (typeof window !== 'undefined') {

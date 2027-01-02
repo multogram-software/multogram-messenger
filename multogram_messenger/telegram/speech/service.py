@@ -11,14 +11,16 @@ import itertools
 import logging
 import re
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, Iterable, List, Optional
 
-from multogram_messenger.telegram.speech.catalog import PACKS, Pack, find_pack
+from multogram_messenger.telegram.speech.catalog import PACKS, Pack
 from multogram_messenger.telegram.speech.errors import SpeechError
 from multogram_messenger.telegram.speech.library import Library
 from multogram_messenger.telegram.speech.recognizer import Recognizer
+from multogram_messenger.telegram.speech.runtime import Runtime
 from multogram_messenger.telegram.speech.sound import Sound, pieces
 from multogram_messenger.telegram.speech.store import PackStore
+from multogram_messenger.telegram.speech.transcribe import TranscribeRuntime
 
 log = logging.getLogger(__name__)
 
@@ -30,12 +32,16 @@ _UNSPACED = re.compile('[\u0e00-\u0eff\u3040-\u30ff\u3400-\u9fff]$')
 
 class SpeechService:
 
-    def __init__(self, folder: Path, library: Optional[Library] = None):
-        """``folder`` is where the language packs are kept."""
+    def __init__(self, folder: Path, library: Optional[Library] = None,
+                 packs: Optional[Iterable[Pack]] = None, runtimes: Iterable[Runtime] = ()):
+        """``folder`` is where the language packs are kept, ``packs`` what is
+        on offer: for a language several of them know, the first is preferred.
+        ``runtimes`` run the packs that transcribe.cpp does not."""
         self._library = library or Library()
         self._obtained = False
-        self._packs = PackStore(folder, self._pack_changed)
-        self._recognizer = Recognizer(self._library.path)
+        self._offer = tuple(PACKS if packs is None else packs)
+        self._packs = PackStore(folder, self._offer, self._pack_changed)
+        self._recognizer = Recognizer([TranscribeRuntime(self._library.path), *runtimes])
         self._numbers = itertools.count(1)
         self._jobs: Dict[str, _Job] = {}
         self._watchers: Dict[Any, _Watcher] = {}
@@ -55,21 +61,23 @@ class SpeechService:
         return await asyncio.to_thread(self._status)
 
     def _status(self) -> Dict[str, Any]:
-        problem = None
-        if self._to_obtain():
-            library = 'absent'                   # comes along when it is needed
-        else:
-            problem = self._recognizer.problem()
-            library = 'unavailable' if problem else 'ready'
-        status = {'available': problem is None, 'library': library,
-                  'packs': self._packs.describe()}
-        if problem:
-            status['problem'] = problem
+        # A library that comes along when it is needed is as good as here.
+        absent = self._to_obtain()
+        problems = {}
+        for pack in self._offer:
+            if pack.runtime not in problems:
+                problems[pack.runtime] = None if absent and _by_library(pack) \
+                    else self._recognizer.problem(pack)
+        usable = [pack for pack in self._offer if problems[pack.runtime] is None]
+        status = {
+            'available': bool(usable),
+            'library': 'absent' if absent else
+                       'unavailable' if problems.get(TranscribeRuntime.name) else 'ready',
+            'packs': [self._packs.describe_one(pack) for pack in usable or self._offer],
+        }
+        if not usable:
+            status['problem'] = next(iter(problems.values()), 'There are no language packs')
         return status
-
-    def describe(self, pack_id: Any) -> Dict[str, Any]:
-        """How far one pack is."""
-        return self._packs.describe_one(_known(pack_id))
 
     def problem(self) -> Optional[str]:
         """Why the packs would be of no use here, as far as it can be told
@@ -81,9 +89,9 @@ class SpeechService:
     async def download(self, pack_id: Any, wait: bool = False) -> Dict[str, Any]:
         """Start the download of a pack or go on with it. ``wait``: answer
         when it is ready to use."""
-        pack = _known(pack_id)
-        # Half a gigabyte would be of no use where the library does not run.
-        await self._prepare()
+        pack = self._known(pack_id)
+        # Half a gigabyte would be of no use where nothing runs it.
+        await self._prepare(pack)
         await asyncio.to_thread(self._packs.download, pack)
         if wait:
             if over := self._packs.over(pack):
@@ -98,12 +106,12 @@ class SpeechService:
 
     async def pause(self, pack_id: Any) -> Dict[str, Any]:
         """Stop a download; what has arrived stays."""
-        await asyncio.to_thread(self._packs.pause, _known(pack_id))
+        await asyncio.to_thread(self._packs.pause, self._known(pack_id))
         return await self.status()
 
     async def remove(self, pack_id: Any) -> Dict[str, Any]:
         """Delete a pack, or the part of it that has arrived."""
-        pack = _known(pack_id)
+        pack = self._known(pack_id)
         await asyncio.to_thread(self._recognizer.release, pack)   # an open file stays
         await asyncio.to_thread(self._packs.remove, pack)
         return await self.status()
@@ -138,7 +146,7 @@ class SpeechService:
         self._jobs[key] = _Job(owner, name)
         told: List[Dict[str, Any]] = []
         try:
-            await self._prepare()
+            await self._prepare(chosen)
             with await asyncio.to_thread(open_sound) as sound:
                 seconds = round(sound.seconds, 2)
                 cut = pieces(sound)
@@ -178,16 +186,22 @@ class SpeechService:
             self._recognizer.cancel(key)
         return len(found)
 
+    def _known(self, pack_id: Any) -> Pack:
+        pack = next((pack for pack in self._offer if pack.id == pack_id), None)
+        if pack is None:
+            raise SpeechError('SPEECH_PACK_UNKNOWN', f'There is no language pack {pack_id!r}')
+        return pack
+
     def _choose(self, pack_id: Any, language: Optional[str]) -> Pack:
         if pack_id:
-            candidates = [_known(pack_id)]
+            candidates = [self._known(pack_id)]
         elif language:
-            candidates = [pack for pack in PACKS if language in pack.languages]
+            candidates = [pack for pack in self._offer if language in pack.languages]
             if not candidates:
                 raise SpeechError('SPEECH_LANGUAGE_UNKNOWN',
                                   f'There is no language pack for {language!r}')
         else:
-            candidates = [pack for pack in PACKS if not pack.needs_language]
+            candidates = [pack for pack in self._offer if not pack.needs_language]
         for pack in candidates:
             if self._packs.ready(pack):
                 return pack
@@ -199,12 +213,12 @@ class SpeechService:
     def _to_obtain(self) -> bool:
         return not self._obtained and self._library.obtainable()
 
-    async def _prepare(self) -> None:
-        """Have the library in place, or say why it cannot be."""
-        if await asyncio.to_thread(self._to_obtain):
+    async def _prepare(self, pack: Pack) -> None:
+        """Have what runs the pack in place, or say why it cannot be."""
+        if _by_library(pack) and await asyncio.to_thread(self._to_obtain):
             await self._library.obtain()
             self._obtained = True
-        problem = await asyncio.to_thread(self._recognizer.problem)
+        problem = await asyncio.to_thread(self._recognizer.problem, pack)
         if problem:
             raise SpeechError('SPEECH_UNAVAILABLE', problem)
 
@@ -248,11 +262,8 @@ class _Watcher:
                 return
 
 
-def _known(pack_id: Any) -> Pack:
-    pack = find_pack(str(pack_id or ''))
-    if pack is None:
-        raise SpeechError('SPEECH_PACK_UNKNOWN', f'There is no language pack {pack_id!r}')
-    return pack
+def _by_library(pack: Pack) -> bool:
+    return pack.runtime == TranscribeRuntime.name
 
 
 def _code(language: Any) -> Optional[str]:

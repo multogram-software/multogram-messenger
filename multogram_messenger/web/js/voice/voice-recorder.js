@@ -7,88 +7,18 @@
  *
  *   const recorder = VoiceRecorder.create({
  *     onLevel(level, seconds) {},       // about 25 times a second
- *     onInterrupted() {},               // the microphone went away; paused
+ *     onInterrupted(reason) {},         // paused by itself: 'device', 'limit'
  *   });
- *   await recorder.start();             // rejects with a `VoiceError`
+ *   await recorder.start();             // rejects with a `CaptureError`
  *   await recorder.pause();             // the microphone is let go
  *   await recorder.start();             // goes on where it stopped
- *   await recorder.sound();             // what is recorded so far: Blob
+ *   await recorder.file();              // what is recorded so far: Blob
  *   recorder.discard();
- *
- * `VoiceError.reason`: 'denied' | 'missing' | 'busy' | 'failed'.
  */
-class VoiceError extends Error {
-  constructor(reason, cause) {
-    super(`Recording failed: ${reason}`);
-    this.name = 'VoiceError';
-    this.reason = reason;
-    this.cause = cause;
-  }
-}
-
 const VoiceRecorder = (function () {
   'use strict';
 
-  const { WORKLET_URL, SAMPLE_RATE, FRAME, BATCH, BITRATE, MAX_SECONDS } = CONSTANTS.VOICE;
-
-  const REASONS = {
-    NotAllowedError: 'denied',
-    SecurityError: 'denied',
-    NotFoundError: 'missing',
-    OverconstrainedError: 'missing',
-    NotReadableError: 'busy',
-    AbortError: 'busy',
-  };
-
-  function isSupported() {
-    return typeof AudioEncoder !== 'undefined'
-      && typeof AudioWorkletNode !== 'undefined'
-      && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-  }
-
-  /**
-   * The microphones to choose from, nameless ones left out: until the page
-   * has been allowed to record, none has a name.
-   */
-  async function microphones() {
-    let devices = [];
-    try {
-      devices = await navigator.mediaDevices.enumerateDevices();
-    } catch (_) { /* there is nothing to choose from */ }
-    return devices.filter((device) => device.kind === 'audioinput'
-      && device.label && !['default', 'communications'].includes(device.deviceId));
-  }
-
-  /**
-   * The id of the microphone chosen in the settings; '' is the system's. The
-   * choice is a name: the ids are new each time the page is loaded.
-   */
-  async function chosenMicrophone() {
-    const settings = typeof ModalsComponent !== 'undefined' && ModalsComponent.getSettings
-      ? ModalsComponent.getSettings()
-      : null;
-    const name = settings && settings.microphone;
-    if (!name) return '';
-    const found = (await microphones()).find((device) => device.label === name);
-    return found ? found.deviceId : '';
-  }
-
-  async function openMicrophone() {
-    const audio = {
-      channelCount: 1,
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-    };
-    const deviceId = await chosenMicrophone();
-    // `ideal`: a microphone that is unplugged gives way to the system's.
-    if (deviceId) audio.deviceId = { ideal: deviceId };
-    try {
-      return await navigator.mediaDevices.getUserMedia({ audio });
-    } catch (error) {
-      throw new VoiceError(REASONS[error && error.name] || 'failed', error);
-    }
-  }
+  const { SAMPLE_RATE, FRAME, BITRATE, MAX_SECONDS } = CONSTANTS.VOICE;
 
   class Recording {
     constructor(handlers) {
@@ -98,9 +28,9 @@ const VoiceRecorder = (function () {
       this.samples = 0;
       this.padding = 0;
       this.preSkip = undefined;
-      this.file = null;
+      this.written = null;
       this.encoder = null;
-      this.capture = null;
+      this.microphone = null;
       this.starting = null;
       this.discarded = false;
     }
@@ -110,13 +40,18 @@ const VoiceRecorder = (function () {
     }
 
     get active() {
-      return !!this.capture;
+      return !!this.microphone;
+    }
+
+    /** As long as a voice message can be. */
+    get full() {
+      return this.seconds >= MAX_SECONDS;
     }
 
     // ------------------------------------------------------------- control
 
     start() {
-      if (this.capture) return Promise.resolve();
+      if (this.microphone) return Promise.resolve();
       if (!this.starting) {
         this.starting = this.open().finally(() => { this.starting = null; });
       }
@@ -124,65 +59,35 @@ const VoiceRecorder = (function () {
     }
 
     async open() {
-      const stream = await openMicrophone();
-      let context = null;
-      try {
-        if (this.discarded) throw new VoiceError('failed');
-        context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: 'interactive' });
-        await context.audioWorklet.addModule(WORKLET_URL);
-        if (context.state === 'suspended') await context.resume();
-        if (this.discarded) throw new VoiceError('failed');
-        if (!this.encoder) this.encoder = this.openEncoder();
-
-        const source = context.createMediaStreamSource(stream);
-        const node = new AudioWorkletNode(context, 'voice-capture', {
-          numberOfInputs: 1,
-          numberOfOutputs: 0,
-          channelCount: 1,
-          channelCountMode: 'explicit',
-          processorOptions: { batch: BATCH, frame: FRAME },
-        });
-        const capture = { stream, context, node, done: null };
-        capture.finished = new Promise((resolve) => { capture.done = resolve; });
-        node.port.onmessage = (event) => {
-          if (event.data.done) capture.done();
-          else this.take(event.data.samples);
-        };
-        source.connect(node);
-        // Unplugged, or taken away in the system's settings.
-        stream.getAudioTracks().forEach((track) => track.addEventListener('ended', () => {
-          if (this.capture === capture) this.interrupt();
-        }));
-        this.capture = capture;
-      } catch (error) {
-        stream.getTracks().forEach((track) => track.stop());
-        if (context) context.close().catch(() => {});
-        throw error instanceof VoiceError ? error : new VoiceError('failed', error);
+      if (!this.encoder) this.encoder = this.openEncoder();
+      const microphone = await Microphone.open({
+        onSamples: (samples) => this.take(samples),
+        onEnded: () => this.interrupt('device'),
+      });
+      if (this.discarded) {
+        microphone.close();
+        throw new CaptureError('failed');
       }
+      this.microphone = microphone;
     }
 
     /** Stop taking sound and let the microphone go; keeps what there is. */
     async pause() {
       if (this.starting) await this.starting.catch(() => {});
-      const capture = this.capture;
-      if (!capture) return;
-      this.capture = null;
-      capture.node.port.postMessage('flush');
-      // The audio thread is gone when the device is: do not wait for it.
-      await Promise.race([capture.finished, new Promise((resolve) => setTimeout(resolve, 250))]);
-      capture.node.port.onmessage = null;
-      capture.stream.getTracks().forEach((track) => track.stop());
-      capture.context.close().catch(() => {});
+      const { microphone } = this;
+      this.microphone = null;
+      if (microphone) await microphone.close();
     }
 
-    async interrupt() {
+    async interrupt(reason) {
+      if (!this.microphone) return;
       await this.pause();
-      if (!this.discarded && this.handlers.onInterrupted) this.handlers.onInterrupted();
+      if (!this.discarded && this.handlers.onInterrupted) this.handlers.onInterrupted(reason);
     }
 
     /** What is recorded so far, as a voice message file. */
-    async sound() {
-      if (this.file && this.file.samples === this.samples) return this.file.blob;
+    async file() {
+      if (this.written && this.written.samples === this.samples) return this.written.blob;
       if (this.encoder && this.encoder.state === 'configured') await this.encoder.flush();
       const samples = this.samples;
       const blob = OggOpus.write(this.packets, {
@@ -193,7 +98,7 @@ const VoiceRecorder = (function () {
       // recording goes on, that silence stays inside it and counts.
       const encoded = this.packets.reduce((sum, packet) => sum + packet.duration, 0);
       this.padding = Math.max(0, encoded - samples);
-      this.file = { samples, blob };
+      this.written = { samples, blob };
       return blob;
     }
 
@@ -203,7 +108,7 @@ const VoiceRecorder = (function () {
         if (this.encoder && this.encoder.state !== 'closed') this.encoder.close();
         this.encoder = null;
         this.packets = [];
-        this.file = null;
+        this.written = null;
       });
     }
 
@@ -220,7 +125,7 @@ const VoiceRecorder = (function () {
         error: (error) => {
           console.error('Voice encoder:', error);
           this.encoder = null;
-          this.interrupt();
+          this.interrupt('device');
         },
       });
       encoder.configure({
@@ -260,22 +165,19 @@ const VoiceRecorder = (function () {
       data.close();
       this.samples += samples.length;
 
-      let peak = 0;
-      for (let i = 0; i < samples.length; i += 1) peak = Math.max(peak, Math.abs(samples[i]));
+      const peak = VoiceSound.peak(samples);
       this.levels.push(peak);
       if (this.handlers.onLevel) this.handlers.onLevel(peak, this.seconds);
-      if (this.seconds >= MAX_SECONDS && this.capture) this.interrupt();
+      if (this.full) this.interrupt('limit');
     }
   }
 
   return {
-    isSupported,
-    microphones,
+    isSupported: Microphone.isSupported,
     create: (handlers) => new Recording(handlers),
   };
 })();
 
 if (typeof window !== 'undefined') {
-  window.VoiceError = VoiceError;
   window.VoiceRecorder = VoiceRecorder;
 }

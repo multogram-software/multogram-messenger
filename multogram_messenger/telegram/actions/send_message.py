@@ -69,8 +69,8 @@ def send_message(conn: AuthConnection, target: str, text: str = "",
         {"success": True, "target": ..., "msg_id": ..., "date": ..., ...}
     """
     from multogram_messenger.telegram.actions.media_upload import (
-        has_media_content, build_media_from_content, send_media_message,
-        send_multi_media_message, resolve_message_content,
+        has_media_content, send_content, send_multi_media_message,
+        resolve_message_content,
     )
     from multogram_messenger.telegram.actions.inline_query import (
         parse_inline_query, send_inline_bot_result,
@@ -131,14 +131,12 @@ def send_message(conn: AuthConnection, target: str, text: str = "",
             )
         else:
             # Single media via sendMedia
-            media_bytes = build_media_from_content(conn, media_content, session_path)
-            if media_bytes is None:
-                raise ValueError("Failed to build media from content")
-            result = send_media_message(
+            result = send_content(
                 conn=conn,
                 peer_bytes=peer_bytes,
+                content=media_content,
                 text=message_text,
-                media_bytes=media_bytes,
+                session_path=session_path,
                 entities_bytes=entities_bytes,
             )
 
@@ -226,5 +224,10 @@ def _collect_media_items(content: dict) -> list:
                     entry["title"] = raw["title"]
                 if raw.get("performer"):
                     entry["performer"] = raw["performer"]
+            # How a video message is shown: its shape, its cameras.
+            if telegram_type == "video_note" and isinstance(raw, dict):
+                for field in ("shape", "display_events"):
+                    if raw.get(field) is not None:
+                        entry[field] = raw[field]
             items.append(entry)
     return items

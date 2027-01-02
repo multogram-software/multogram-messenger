@@ -20,9 +20,9 @@ import urllib.error
 import urllib.request
 from concurrent.futures import Future
 from pathlib import Path
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Iterable, Optional
 
-from multogram_messenger.telegram.speech.catalog import PACKS, Pack
+from multogram_messenger.telegram.speech.catalog import Pack
 
 log = logging.getLogger(__name__)
 
@@ -58,10 +58,12 @@ class _Failed(Exception):
 
 class PackStore:
 
-    def __init__(self, folder: Path, changed: Callable[[Pack], None] = lambda pack: None):
+    def __init__(self, folder: Path, packs: Iterable[Pack],
+                 changed: Callable[[Pack], None] = lambda pack: None):
         """``changed`` hears of every change of a pack, on whatever thread
         made it."""
         self.folder = Path(folder)
+        self._packs = tuple(packs)
         self._changed = changed
         self._lock = threading.Lock()
         self._downloads: Dict[str, _Download] = {}
@@ -70,16 +72,13 @@ class PackStore:
     # --------------------------------------------------------------- state
 
     def path(self, pack: Pack) -> Path:
-        return self.folder / pack.file
+        return self.folder / _name(pack)
 
     def _partial(self, pack: Pack) -> Path:
-        return self.folder / f'{pack.file}.part'
+        return self.folder / f'{_name(pack)}.part'
 
     def ready(self, pack: Pack) -> bool:
         return _size(self.path(pack)) == pack.size
-
-    def describe(self) -> list:
-        return [self.describe_one(pack) for pack in PACKS]
 
     def describe_one(self, pack: Pack) -> Dict[str, Any]:
         """``state`` is ``absent``, ``paused`` (a part is on disk),
@@ -145,7 +144,7 @@ class PackStore:
         self._changed(pack)
 
     def close(self) -> None:
-        for pack in PACKS:
+        for pack in self._packs:
             self.pause(pack)
 
     # ------------------------------------------------------------ download
@@ -250,6 +249,11 @@ class PackStore:
 
 class _Interrupted(Exception):
     """The connection broke in the middle of an answer."""
+
+
+def _name(pack: Pack) -> str:
+    """A repository may keep its files in folders, this one does not."""
+    return pack.file.rpartition('/')[2]
 
 
 def _size(path: Path) -> int:

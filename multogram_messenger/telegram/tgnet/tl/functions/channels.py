@@ -152,9 +152,10 @@ class GetMessages(PlatformBound):
       parent. This is the path the official Telegram client uses for
       reply previews, and it succeeds where direct fetch fails.
 
-    Telegram Android names the messages by id alone (#93d7b347
-    channel:InputChannel id:Vector<int>, see ``schema.CHANNELS_GET_MESSAGES``)
-    -- a direct fetch on an Android connection goes out in that form.
+    Telegram Android before layer 239 names the messages by id alone
+    (#93d7b347 channel:InputChannel id:Vector<int>, see
+    ``schema.CHANNELS_GET_MESSAGES``) -- a direct fetch on such a
+    connection goes out in that form.
     """
     FORMS = schema.CHANNELS_GET_MESSAGES
 

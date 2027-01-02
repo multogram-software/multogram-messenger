@@ -71,6 +71,9 @@ class MediaInfo:
         """True when at least one field was actually read."""
         return bool(self.duration or self.width or self.height)
 
+    def as_tuple(self) -> Tuple[float, int, int]:
+        return self.duration, self.width, self.height
+
     def __repr__(self) -> str:                          # pragma: no cover
         return (f"MediaInfo(duration={self.duration}, w={self.width}, "
                 f"h={self.height}, source={self.source!r})")

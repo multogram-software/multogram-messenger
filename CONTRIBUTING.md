@@ -25,6 +25,7 @@ python -m multogram_messenger --verbose
 | `multogram_messenger/server` | The local server: access, files, sockets |
 | `multogram_messenger/standalone` | Parts of the page made for this repository |
 | `multogram_messenger/telegram` | MTProto and Telegram requests · **exported** |
+| `multogram_messenger/tinyasr` | Speech to text with TinyASR: its packs and how they are run |
 | `multogram_messenger/web` | The page · **exported** |
 
 The two exported folders come from the messenger built into Multogram, so both get every fix. The next export overwrites them. Pull requests to these folders are still welcome: we apply the change to the main source, and it returns here with the next release, credited to you.

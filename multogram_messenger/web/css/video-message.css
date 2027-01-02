@@ -1,0 +1,348 @@
+/* ==========================================================================
+   Video messages — the booth they are recorded in and the shapes they have
+   in the chat (js/video-message).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Booth — floats over the message field, like the bot's commands
+   -------------------------------------------------------------------------- */
+.video-booth {
+	--video-booth-side: clamp(140px, min(260px, 46vh, 62vw), 260px);
+	--video-booth-back: rgb(var(--primary-rgb));
+	position: absolute;
+	right: var(--chat-inset, 12px);
+	bottom: calc(100% - 4px);
+	z-index: 22;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 14px 10px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius-xl);
+	/* Solid: bright bubbles behind it would show through under the picture. */
+	background: var(--surface-gradient), var(--video-booth-back);
+	box-shadow: var(--shadow-large), var(--glass-sheen);
+	transform-origin: calc(100% - 24px) 100%;
+	animation: video-booth-in var(--dur-slow) var(--ease-out);
+	user-select: none;
+}
+
+.video-booth.is-leaving {
+	pointer-events: none;
+	animation: video-booth-out var(--dur-fast) var(--ease-in-out) forwards;
+}
+
+@keyframes video-booth-in {
+	from { opacity: 0; transform: translateY(10px) scale(0.94); }
+}
+
+@keyframes video-booth-out {
+	to { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+
+.video-booth-stage {
+	position: relative;
+	width: var(--video-booth-side);
+	height: var(--video-booth-side);
+	touch-action: none;
+}
+
+.video-booth-stage.is-over-window {
+	cursor: grab;
+}
+
+.video-booth-stage.is-dragging {
+	cursor: grabbing;
+}
+
+/* Inside the light: the outline of both is the same, this one smaller. */
+.video-booth-picture {
+	position: absolute;
+	inset: 3.5%;
+	width: 93%;
+	height: 93%;
+	transition: opacity var(--dur-slow) var(--ease-out), scale var(--dur-slow) var(--ease-out);
+}
+
+.video-booth-player {
+	position: absolute;
+	inset: 3.5%;
+	width: 93%;
+	height: 93%;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.video-booth-light {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+	fill: none;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.video-booth-track {
+	stroke: rgba(var(--accent-rgb), 0.22);
+}
+
+.video-booth-run {
+	stroke: var(--accent-color);
+}
+
+.video-booth.is-recording .video-booth-run {
+	stroke: var(--error-color);
+}
+
+/* The camera takes a moment to wake up. */
+.video-booth-wait {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 30px;
+	height: 30px;
+	margin: -15px 0 0 -15px;
+	border: 2.5px solid rgba(var(--accent-rgb), 0.2);
+	border-top-color: var(--accent-color);
+	border-radius: 50%;
+	opacity: 0;
+}
+
+.video-booth.is-waiting .video-booth-wait {
+	opacity: 1;
+	animation: media-spin 0.9s linear infinite;
+}
+
+.video-booth.is-waiting .video-booth-picture {
+	opacity: 0;
+	scale: 0.94;
+}
+
+/* Tools */
+.video-booth-tools {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+}
+
+.video-shapes,
+.video-booth-cameras {
+	display: flex;
+	gap: 2px;
+}
+
+.video-booth-cameras[hidden] {
+	display: none;
+}
+
+.video-booth-cameras:not([hidden]) {
+	position: relative;
+}
+
+.video-booth-cameras:not([hidden])::before {
+	content: '';
+	position: absolute;
+	left: -7px;
+	top: 8px;
+	bottom: 8px;
+	width: 1px;
+	background: var(--surface-border-color);
+}
+
+/* A shape to choose, here and on an attached video; the cameras' buttons
+   are of the same kind. */
+.video-shape {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius);
+	background: none;
+	color: var(--text-muted-color);
+	cursor: pointer;
+	transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+		opacity var(--dur-fast) var(--ease-out);
+}
+
+.video-shape:hover:not(:disabled) {
+	background: rgba(var(--accent-rgb), 0.12);
+	color: var(--accent-color);
+}
+
+.video-shape.is-selected {
+	background: rgba(var(--accent-rgb), 0.16);
+	color: var(--accent-color);
+}
+
+.video-shape:disabled,
+.video-shape[aria-disabled='true'] {
+	opacity: 0.45;
+}
+
+.video-shape:disabled {
+	cursor: default;
+}
+
+.video-shape:focus-visible {
+	outline: none;
+	box-shadow: var(--focus-ring-strong);
+}
+
+.video-shape-lock {
+	position: absolute;
+	right: 4px;
+	bottom: 4px;
+}
+
+/* On an attachment: small, in line with its size and its kind. */
+.attach-chip .video-shape {
+	width: 24px;
+	height: 24px;
+	border-radius: var(--radius-sm);
+}
+
+.attach-chip .video-shape svg {
+	width: 16px;
+	height: 16px;
+}
+
+.attach-chip .video-shape .video-shape-lock {
+	right: 1px;
+	bottom: 1px;
+	width: 9px;
+	height: 9px;
+}
+
+.attach-chip[data-subtype='video_note'] {
+	max-width: 340px;
+}
+
+.attach-chip-thumb.is-shaped {
+	border-radius: 0;
+	clip-path: var(--video-shape);
+}
+
+/* --------------------------------------------------------------------------
+   The recording bar before a video message
+   -------------------------------------------------------------------------- */
+.voice-bar-hint {
+	display: none;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-size: var(--font-size-base);
+	color: var(--text-muted-color);
+}
+
+.voice-bar[data-state='ready'] > :not(.voice-bar-discard):not(.voice-bar-hint):not(.voice-bar-send) {
+	display: none;
+}
+
+.voice-bar[data-state='ready'] .voice-bar-hint {
+	display: block;
+}
+
+.input-area .voice-bar-send.is-record {
+	background: rgba(var(--error-rgb), 0.16);
+	box-shadow: none;
+	color: var(--error-color);
+}
+
+.input-area .voice-bar-send.is-record:hover:not(:disabled) {
+	background: rgba(var(--error-rgb), 0.28);
+}
+
+.input-area .voice-bar-send.is-record svg {
+	width: 22px;
+	height: 22px;
+}
+
+/* Two buttons beside an empty field keep close together. */
+.input-area .voice-btn + .voice-btn {
+	margin-left: -4px;
+}
+
+/* --------------------------------------------------------------------------
+   A shape in the chat. What is drawn is cut out already; the video element
+   underneath only plays.
+   -------------------------------------------------------------------------- */
+.video-round-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 1;
+	pointer-events: none;
+	filter: drop-shadow(0 4px 12px rgba(var(--black-rgb), 0.3));
+}
+
+video-round.is-shaped .progress-ring,
+.media-pending-video_note.is-shaped .progress-ring {
+	z-index: 0;
+}
+
+/* Until a sharp picture is there: soft inside, its edge is not. */
+video-round.is-shaped:not(.preview-loaded):not(.video-loaded) .video-round-canvas {
+	filter: blur(10px);
+	clip-path: var(--video-shape);
+}
+
+video-round.is-shaped .video-round-thumb,
+video-round.is-shaped .media-video,
+video-round.is-shaped .playback-video-slot {
+	opacity: 0;
+	box-shadow: none;
+}
+
+video-round.is-shaped .media-error-overlay {
+	border-radius: 0;
+	clip-path: var(--video-shape);
+}
+
+.media-pending-video_note.is-shaped .video-round-thumb {
+	border-radius: 0;
+	clip-path: var(--video-shape);
+}
+
+.message-bubble .media-pending-video_note.is-shaped {
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+@media (max-width: 480px) {
+	.video-booth {
+		left: 50%;
+		right: auto;
+		transform-origin: 50% 100%;
+		translate: -50% 0;
+	}
+
+	/* Room for the words first, as with the microphone. */
+	.input-area:not(.has-voice-only) .voice-btn {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.video-booth,
+	.video-booth.is-leaving {
+		animation: none;
+	}
+
+	.video-booth-picture {
+		transition: none;
+	}
+}

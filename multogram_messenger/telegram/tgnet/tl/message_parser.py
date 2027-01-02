@@ -32,6 +32,9 @@ from multogram_messenger.telegram.tgnet.tl.layouts import TLObject
 from multogram_messenger.telegram.tgnet.tl.message_entities import (
     describe_entities, render_html,
 )
+from multogram_messenger.telegram.tgnet.tl.video_message import (
+    describe_display,
+)
 
 # Unix time of a plausible message: 2010-01-01 .. 2040-01-01.
 _DATE_MIN = 1_262_304_000
@@ -223,6 +226,7 @@ def describe_attribute(attribute: TLObject) -> Dict[str, Any]:
             "preload_prefix_size": get("preload_prefix_size"),
             "video_start_ts": get("video_start_ts"),
             "video_codec": get("video_codec") or None,
+            "display_events": describe_display(get("display_metadata")),
         }
     if name == "documentAttributeAudio":
         return {
@@ -299,8 +303,8 @@ def describe_document(document: Optional[TLObject]
     ``type`` says what the file is by its attributes and mime type: ``voice``,
     ``video_note``, ``video``, ``audio``, ``gif`` or ``document``. The fields
     a preview needs (``duration``, ``width``, ``height``, ``voice``,
-    ``round``, ``supports_streaming``) are lifted out of ``attributes``,
-    which holds every attribute whole.
+    ``round``, ``display_events``, ``supports_streaming``) are lifted out of
+    ``attributes``, which holds every attribute whole.
     """
     if document is None or document.name != "document":
         return None
@@ -337,6 +341,8 @@ def describe_document(document: Optional[TLObject]
             described["voice"] = True
         if attribute.get("round_message"):
             described["round"] = True
+        if attribute.get("display_events"):
+            described["display_events"] = attribute["display_events"]
         if attribute.get("supports_streaming"):
             described["supports_streaming"] = True
     if described.get("voice"):

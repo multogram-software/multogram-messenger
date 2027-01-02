@@ -1,6 +1,6 @@
 """The language packs on offer.
 
-A pack is one model file. Each is pinned to a revision and a SHA-256, so what
+A pack is one model file and the name of what runs it. Each is pinned to a revision and a SHA-256, so what
 runs is exactly what was measured, whatever happens to the repository.
 
 The order matters: for a language several packs know, the first is the best.
@@ -9,7 +9,7 @@ The order matters: for a language several packs know, the first is the best.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Tuple
+from typing import Tuple
 
 _HUB = 'https://huggingface.co'
 
@@ -30,6 +30,8 @@ class Pack:
     model: str
     authors: str
     license: str
+    #: What runs the model (:mod:`.runtime`).
+    runtime: str = 'transcribe'
 
     @property
     def url(self) -> str:
@@ -85,7 +87,3 @@ PACKS: Tuple[Pack, ...] = (
         license='MIT',
     ),
 )
-
-
-def find_pack(pack_id: str) -> Optional[Pack]:
-    return next((pack for pack in PACKS if pack.id == pack_id), None)

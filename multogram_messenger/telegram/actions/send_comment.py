@@ -105,8 +105,7 @@ def send_comment(conn: AuthConnection, target: str, text: str = "",
             discussion group, as ``get_replies`` reports them.
     """
     from multogram_messenger.telegram.actions.media_upload import (
-        has_media_content, build_media_from_content, send_media_message,
-        resolve_message_content,
+        has_media_content, send_content, resolve_message_content,
     )
 
     resolver = resolver or PeerResolver(conn)
@@ -204,16 +203,12 @@ def send_comment(conn: AuthConnection, target: str, text: str = "",
 
     try:
         if use_media:
-            media_bytes = build_media_from_content(conn, media_content,
-                                                   session_path)
-            if media_bytes is None:
-                raise ValueError("Failed to build media from content")
-
-            result = send_media_message(
+            result = send_content(
                 conn=conn,
                 peer_bytes=comment_peer_bytes,
+                content=media_content,
                 text=message_text,
-                media_bytes=media_bytes,
+                session_path=session_path,
                 reply_to_msg_id=reply_to_id,
                 entities_bytes=entities_bytes,
             )

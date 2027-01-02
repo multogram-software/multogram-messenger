@@ -359,15 +359,20 @@ class DocumentAttributeVideo(LayerBound):
     """documentAttributeVideo flags:# round_message:flags.0?true
     supports_streaming:flags.1?true nosound:flags.3?true
     duration:double w:int h:int preload_prefix_size:flags.2?int
-    video_start_ts:flags.4?double video_codec:flags.5?string ...
-    (see :data:`schema.DOCUMENT_ATTRIBUTE_VIDEO`)"""
+    video_start_ts:flags.4?double video_codec:flags.5?string
+    display_metadata:flags.6?VideoMessageDisplayMetadata
+    (see :data:`schema.DOCUMENT_ATTRIBUTE_VIDEO`)
+
+    ``display_metadata`` is the serialized object (:mod:`.video_message`);
+    a layer without the field sends the video without it."""
     FORMS = schema.DOCUMENT_ATTRIBUTE_VIDEO
 
     def __init__(self, duration: float, w: int, h: int,
                  round_message: bool = False,
                  supports_streaming: bool = True,
                  nosound: bool = False,
-                 preload_prefix_size: int = None):
+                 preload_prefix_size: int = None,
+                 display_metadata: bytes = None):
         self.duration = duration
         self.w = w
         self.h = h
@@ -375,8 +380,11 @@ class DocumentAttributeVideo(LayerBound):
         self.supports_streaming = supports_streaming
         self.nosound = nosound
         self.preload_prefix_size = preload_prefix_size
+        self.display_metadata = display_metadata
 
     def serialize(self, layer: int) -> bytes:
+        display = (self.display_metadata
+                   if layer >= schema.VIDEO_MESSAGE_DISPLAY_LAYER else None)
         flags = 0
         if self.round_message:
             flags |= 1
@@ -386,6 +394,8 @@ class DocumentAttributeVideo(LayerBound):
             flags |= 4
         if self.nosound:
             flags |= 8
+        if display:
+            flags |= 64
         buf = (TL.int32(self.FORMS.at(layer))
                + TL.int32(flags)
                + struct.pack("<d", self.duration)
@@ -393,6 +403,8 @@ class DocumentAttributeVideo(LayerBound):
                + TL.int32(self.h))
         if self.preload_prefix_size is not None:
             buf += TL.int32(self.preload_prefix_size)
+        if display:
+            buf += display
         return buf
 
 

@@ -89,8 +89,8 @@ def reply_message(conn: AuthConnection, target: str, text: str = "",
         session_path: Path to .session file for parallel upload.
     """
     from multogram_messenger.telegram.actions.media_upload import (
-        has_media_content, build_media_from_content, send_media_message,
-        send_multi_media_message, resolve_message_content,
+        has_media_content, send_content, send_multi_media_message,
+        resolve_message_content,
     )
 
     if not msg_id and not date and not search_text and not keywords:
@@ -155,14 +155,12 @@ def reply_message(conn: AuthConnection, target: str, text: str = "",
                 reply_to_msg_id=resolved_msg_id,
             )
         else:
-            media_bytes = build_media_from_content(conn, media_content, session_path)
-            if media_bytes is None:
-                raise ValueError("Failed to build media from content")
-            result = send_media_message(
+            result = send_content(
                 conn=conn,
                 peer_bytes=peer_bytes,
+                content=media_content,
                 text=message_text,
-                media_bytes=media_bytes,
+                session_path=session_path,
                 reply_to_msg_id=resolved_msg_id,
                 entities_bytes=entities_bytes,
             )

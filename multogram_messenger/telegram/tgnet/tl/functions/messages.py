@@ -166,9 +166,9 @@ class GetMessages(PlatformBound):
       *child* message's id. It works even when direct fetch is
       rejected by Telegram's per-message access gate.
 
-    Telegram Android names the messages by id alone
+    Telegram Android before layer 239 names the messages by id alone
     (``messages.getMessages#4222fa74 id:Vector<int>``, see
-    ``schema.MESSAGES_GET_MESSAGES``): a direct fetch on an Android
+    ``schema.MESSAGES_GET_MESSAGES``): a direct fetch on such a
     connection goes out in that form, and only a fetch the ids cannot
     express (the parent of a reply) in the form of the layer.
     """
@@ -253,7 +253,7 @@ class ImportChatInvite(PlatformBound):
     Joins through an invite link. Answers ``Updates`` up to layer 225 and
     ``messages.ChatInviteJoinResult`` from 227 (see
     :func:`tgnet.tl.parsers.join_result_updates`) -- whichever form was
-    written: Telegram Android keeps writing the first one.
+    written: Telegram Android keeps writing the first one up to layer 239.
     """
     FORMS = schema.MESSAGES_IMPORT_CHAT_INVITE
 
@@ -271,8 +271,8 @@ class UploadMedia(PlatformBound):
     = MessageMedia
 
     Registers an uploaded file as media of ``peer`` without sending it.
-    Telegram Android writes the form before business connections,
-    #519bc2b1 peer:InputPeer media:InputMedia (see
+    Telegram Android before layer 239 writes the form without business
+    connections, #519bc2b1 peer:InputPeer media:InputMedia (see
     ``schema.MESSAGES_UPLOAD_MEDIA``).
     """
     FORMS = schema.MESSAGES_UPLOAD_MEDIA

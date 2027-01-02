@@ -4,11 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "multogram-messenger"
-description = "Open-source Telegram client for multiple accounts: Telethon and Pyrogram .session files, a proxy for each account, voice messages to text"
+description = "Open-source Telegram client for multiple accounts: Telethon and Pyrogram .session files, a proxy for each account, voice messages to text, video messages"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-only"
-license-files = ["LICENSE", "THIRD_PARTY.md"]
+license-files = ["LICENSE", "THIRD_PARTY.md", "multogram_messenger/tinyasr/LICENSE"]
 keywords = ["telegram", "telegram-client", "multi-account", "messenger", "mtproto", "telethon", "pyrogram", "session", "proxy", "speech-to-text"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -28,6 +28,7 @@ dependencies = [
     "tzdata",
     # Speech to text. Only where a ready library exists: elsewhere the messenger
     # works without it instead of asking for a compiler.
+    "wasmtime>=51,<52; (sys_platform == 'win32' and (platform_machine == 'AMD64' or platform_machine == 'ARM64')) or sys_platform == 'darwin' or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64'))",
     "transcribe-cpp>=0.6,<0.7; (sys_platform == 'win32' and platform_machine == 'AMD64') or sys_platform == 'darwin' or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64'))",
 ]
 dynamic = ["version"]

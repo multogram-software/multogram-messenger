@@ -285,6 +285,8 @@ ERROR_DESCRIPTIONS = {
     "PHONE_NUMBER_INVALID": "The phone number is not valid.",
     "PHONE_NUMBER_OCCUPIED": "The phone number is already in use.",
     "PHONE_NUMBER_UNOCCUPIED": "The phone number is not yet being used.",
+    "SIM_STATUS_REQUIRED": "Telegram asks the phone to confirm that the SIM card of this number is inserted; "
+                           "such a number can only be registered from the phone that holds it.",
     "PHONE_CODE_EMPTY": "phone_code is missing.",
     "PHONE_CODE_HASH_EMPTY": "phone_code_hash is missing.",
     "PHONE_CODE_EXPIRED": "The confirmation code has expired.",

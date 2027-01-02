@@ -444,9 +444,14 @@ video-round + .voice-transcript {
 	color: var(--text-color);
 }
 
-#speech-packs .speech-pack {
+#speech-packs .speech-pack,
+#speech-pack-offers .speech-pack {
 	border-top: none;
 	padding-top: 6px;
+}
+
+#speech-pack-search {
+	border-top: 1px solid var(--hairline-color);
 }
 
 .speech-pack-row {

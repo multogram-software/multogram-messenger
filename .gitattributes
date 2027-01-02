@@ -3,5 +3,7 @@
 *.webp binary
 *.ico binary
 *.icns binary
+*.wasm binary
+*.gz binary
 
 multogram_messenger/web/js/lib/** linguist-vendored
