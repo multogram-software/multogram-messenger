@@ -38,8 +38,9 @@ a = Analysis(
            (str(PACKAGE / 'tinyasr' / 'LICENSE'), 'multogram_messenger/tinyasr'),
            (str(ROOT / 'LICENSE'), '.'), (str(ROOT / 'THIRD_PARTY.md'), '.'),
            *collect_data_files('tzdata')],
-    # Request handlers import their modules when they are first needed.
-    hiddenimports=collect_submodules('multogram_messenger') + [
+    # Request handlers import their modules when they are first needed, and
+    # PyCryptodome does the same with its curves.
+    hiddenimports=collect_submodules('multogram_messenger') + collect_submodules('Crypto.PublicKey') + [
         'tzdata', 'transcribe_cpp', 'transcribe_cpp_native', 'wasmtime'],
     excludes=['tkinter', 'numpy', 'pytest', '_pytest', 'setuptools',
               'IPython', 'jedi', 'pydantic', 'trio', 'rich', 'pygments'],

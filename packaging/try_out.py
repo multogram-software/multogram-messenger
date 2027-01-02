@@ -84,8 +84,9 @@ async def hears():
             file.parent.mkdir(exist_ok=True)
             file.write_bytes(gzip.compress(b'not a model'))
             os.truncate(file, pack['size'])
+            noise = bytes(range(256)) * 125      # a second of it: silence is not listened to
             refused = await ask('web_speech_recognize', pack=pack['id'], language='en',
-                                sound=base64.b64encode(bytes(32_000)).decode())
+                                sound=base64.b64encode(noise).decode())
             file.unlink()
     assert refused['error']['code'] == 'SPEECH_PACK_BROKEN', refused
 

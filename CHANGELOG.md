@@ -9,6 +9,7 @@
 - Video messages of other people are shown in the shape and with the cameras they were sent with.
 - Speech to text now uses TinyASR, the small open-source model published by Telegram. A language pack is about 35 MB instead of 500 MB and answers in seconds.
 - 75 languages instead of 50. The packs you already have keep working.
+- Fixed: the applications for Windows, macOS and Linux did not learn about new releases and new versions of Telegram. Version 1.0.2 will not tell you about this one.
 
 ## 1.0.2
 
