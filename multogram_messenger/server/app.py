@@ -76,6 +76,13 @@ class Server:
             await self._runner.cleanup()
         await self.app[SERVICE].stop()
 
+    async def somebody_came(self, within: float) -> bool:
+        """Whether a tab connects in the first ``within`` seconds."""
+        until = time.monotonic() + within
+        while not self.app[CLIENTS] and time.monotonic() < until:
+            await asyncio.sleep(0.2)
+        return bool(self.app[CLIENTS])
+
     async def everyone_left(self, grace: float = 15.0) -> None:
         """Returns once every tab is closed. A reload or a computer waking up
         reconnects within the ``grace`` seconds and does not count."""

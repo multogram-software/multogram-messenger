@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Updates from the window: see what a new version brings, download it with one button and install it with another. The messenger closes for a few seconds and opens again in the same window.
+- Nothing is installed by itself, and you can go on using the version you have.
+- A new version is installed only if it is signed by the authors of the messenger.
+- The settings tell your version and have a button to look for a newer one.
+
 ## 1.1.0
 
 - Video messages: record one right in the chat, watch it, then send. A circle, a heart, a hexagon or a rounded square. Shapes need Telegram Premium.

@@ -15,11 +15,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from multogram_messenger import __version__, paths
+from multogram_messenger import paths
 from multogram_messenger.identity.profile import ClientProfile
 from multogram_messenger.layers import download
 from multogram_messenger.layers.book import Book, UnknownLayer
-from multogram_messenger.layers.table import Choice, read_version
+from multogram_messenger.layers.table import Choice
 
 from .sessions import session_path
 
@@ -90,19 +90,21 @@ class LayersMixin:
                 await asyncio.to_thread(self._look_for_news)
             await asyncio.sleep(_LOOK_AT_CLOCK)
 
-    def _look_for_news(self) -> None:
+    def _look_for_news(self) -> bool:
+        """Read the one file with all the news; whether it could be reached."""
         with self._layers_looking:
             try:
                 update = download.fetch()
             except (OSError, ValueError) as exc:
                 log.info('No news about Telegram versions: %s', exc)
                 self._layers.checked(reached=False)
-                return
+                return False
             try:
                 self._layers.take(update)
             except ValueError as exc:               # Refused among them
                 log.warning('The list of Telegram versions is not taken: %s', exc)
             self._layers.checked(reached=True)
+            return True
 
     # ------------------------------------------------------------ messages
 
@@ -139,14 +141,10 @@ class LayersMixin:
         return self._layer_questions.get(str(session_path(record['session_file'])))
 
     def _layers_state(self) -> Dict[str, Any]:
-        table, release = self._layers.table, self._layers.release
-        newer = (read_version(release) or (0,)) > read_version(__version__)
+        table = self._layers.table
         return {
             'checks': self._layers.checks,
             'oldest': min(table.speaks),
             'newest': table.newest(),
             'updated': table.updated,
-            'version': __version__,
-            'release': release if newer else None,
-            'page': download.RELEASES,
         }

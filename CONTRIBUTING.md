@@ -21,6 +21,7 @@ python -m multogram_messenger --verbose
 |---|---|
 | `multogram_messenger/identity` | How a session introduces itself to Telegram |
 | `multogram_messenger/layers` | Which API layer goes with which version of Telegram |
+| `multogram_messenger/updates` | New versions of the messenger: trust, download, taking the place of the old one |
 | `multogram_messenger/messenger` | Open sessions, the table of requests, sign-in |
 | `multogram_messenger/server` | The local server: access, files, sockets |
 | `multogram_messenger/standalone` | Parts of the page made for this repository |

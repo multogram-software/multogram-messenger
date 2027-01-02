@@ -1,5 +1,6 @@
-# A tag builds and publishes the release: applications for three systems, the
-# Python package, checksums and the notes from CHANGELOG.md.
+# A tag builds the release: applications for three systems, the Python package,
+# checksums and the notes from CHANGELOG.md. It stays a draft until its checksums
+# are signed, which is not done here: see "Checking a download" in SECURITY.md.
 name: release
 on:
   push:
@@ -77,7 +78,7 @@ jobs:
           name: app-python
           path: dist/packed/*
 
-  publish:
+  draft:
     needs: [build, package]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
@@ -97,10 +98,10 @@ jobs:
       - uses: actions/attest-build-provenance@v3
         with:
           subject-path: files/*
-      - name: Publish
+      - name: Leave it as a draft
         env:
-          # With a token of the account the release is published in its name.
+          # With a token of the account the release is made in its name.
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
         run: |
           python scripts/notes.py "$GITHUB_REF_NAME" > notes.md
-          gh release create "$GITHUB_REF_NAME" files/* --title "${GITHUB_REF_NAME#v}" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" files/* --draft --verify-tag --title "${GITHUB_REF_NAME#v}" --notes-file notes.md

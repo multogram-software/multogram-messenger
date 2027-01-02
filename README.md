@@ -62,7 +62,9 @@ Get the file for your system from the [latest release](https://github.com/multog
 
 On Windows, run the installer. It needs no administrator rights. On other systems, unpack the archive and start **Multogram Messenger**.
 
-It opens in its own window through Chrome, Edge or Brave. Without them it opens as a tab in your default browser. To update, install the new version over the old one: your accounts stay.
+It opens in its own window through Chrome, Edge or Brave. Without them it opens as a tab in your default browser.
+
+When a new version is out, the app tells you. See what is new, then download and install it with a button right there, or stay with the version you have. Nothing is installed by itself, and your accounts stay.
 
 <details>
 <summary><b>Windows or macOS warns about an unknown developer</b></summary>
@@ -86,6 +88,8 @@ Python 3.10 or newer:
 pipx install git+https://github.com/multogram-software/multogram-messenger
 multogram-messenger
 ```
+
+To update: `pipx upgrade multogram-messenger`.
 </details>
 
 ## Add your accounts
@@ -239,7 +243,7 @@ To use another folder, start it with `--data FOLDER`.
 <summary><b>What does the app connect to?</b></summary>
 
 - **Telegram**, through the proxy of the account.
-- **GitHub**, once a day and without a proxy, for the list of Telegram versions and news of a new release. GitHub sees your IP address, as it does when you open this page. You can turn this off in the settings.
+- **GitHub**, once a day and without a proxy, for the list of Telegram versions and news of a new release. GitHub sees your IP address, as it does when you open this page. You can turn this off in the settings. A new version of the app is downloaded from there too, when you press the button.
 - **Hugging Face**, only when you download a language pack for speech to text.
 
 Nothing else.

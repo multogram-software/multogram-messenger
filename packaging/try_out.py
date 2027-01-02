@@ -1,7 +1,8 @@
 """Tries the packed application where it was built: a module or a file missing
 from the package shows here, not at the user's.
 
-    python packaging/try_out.py            # it starts and gives its page; the installer works
+    python packaging/try_out.py            # it starts, gives its page and replaces an old
+                                           # copy of itself; the installer works
     python packaging/try_out.py look.png   # it opens its window; a picture of the screen
 """
 
@@ -91,6 +92,56 @@ async def hears():
     assert refused['error']['code'] == 'SPEECH_PACK_BROKEN', refused
 
 
+def health():
+    with browser.open(f'{ORIGIN}/healthz', timeout=5) as answer:
+        return json.load(answer)
+
+
+def resuming(version):
+    """The environment an update gives to the next version. The messenger of the
+    trial has no window to come back to."""
+    told = {'options': ['--port', str(PORT), '--no-window'], 'token': TOKEN, 'version': version}
+    return {**os.environ, 'MULTOGRAM_MESSENGER_RESUME': json.dumps(told),
+            'PYINSTALLER_RESET_ENVIRONMENT': '1'}
+
+
+def comes_back(program, before):
+    """Another messenger answers at the same address, with the same token."""
+    for _ in range(60):
+        try:
+            if health()['pid'] != before:
+                break
+        except OSError:
+            pass
+        time.sleep(1)
+    else:
+        sys.exit('The messenger did not come back after the update')
+    gives_its_page(program)
+
+
+def handover():
+    """This package takes the place of a copy of it that is running."""
+    place = {'darwin': PROGRAM.parents[2]}.get(sys.platform, PROGRAM.parent)
+    old = Path(tempfile.mkdtemp()) / place.name
+    shutil.copytree(place, old, symlinks=True)
+    program = old / PROGRAM.relative_to(place)
+    stale = program.parent / '_internal' if sys.platform != 'darwin' else old / 'Contents' / 'Resources'
+    stale = stale / 'left-by-an-older-version.txt'
+    stale.write_text('')
+    app = start(program, '--no-window')
+    before = health()['pid']
+    done = subprocess.run([str(PROGRAM), '--replace', str(program)], env=resuming('newer'),
+                          timeout=120)
+    assert done.returncode == 0, f'the replacing ended with code {done.returncode}'
+    assert app.wait(5) == 0, 'the old one was not closed'
+    comes_back(program, before)
+    assert not stale.exists(), 'the files are still the old ones'
+    left = [f.name for f in old.rglob('*') if f.suffix in ('.new', '.old')]
+    assert not left, f'left behind: {left}'
+    subprocess.run([str(program), '--quit'], check=True, timeout=60)
+    print('A new version takes the place of an old one')
+
+
 def installed() -> bool:
     """Whether somebody uses the messenger on this computer: trying the installer
     would take the place of their copy and then remove its shortcuts."""
@@ -108,7 +159,7 @@ def installed() -> bool:
 def installer():
     """Install, update over a running messenger, uninstall."""
     setup = next((DIST / 'packed').glob('*-setup.exe'))
-    folder = Path(tempfile.mkdtemp()) / 'app'
+    folder = Path(tempfile.mkdtemp()) / 'an app'
     silent = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART']
     program = folder / PROGRAM.name
     subprocess.run([setup, *silent, f'/DIR={folder}'], check=True, timeout=180)
@@ -120,6 +171,13 @@ def installer():
     subprocess.run([setup, *silent, f'/DIR={folder}'], check=True, timeout=180)
     assert app.wait(5) == 0, 'the update did not close the running one'
     assert program.exists() and not stale.exists()
+    app = start(program, '--no-window')
+    before = health()['pid']
+    subprocess.run([setup, *silent, f'/DIR={folder}'], env=resuming('newer'), check=True,
+                   timeout=180)
+    assert app.wait(5) == 0, 'the update from the window did not close the running one'
+    comes_back(program, before)
+    subprocess.run([program, '--quit'], check=True, timeout=60)
     (DATA / 'accounts.db').touch()
     app = start(program, '--no-window')
     subprocess.run([folder / 'unins000.exe', *silent], check=True, timeout=120)
@@ -181,6 +239,7 @@ else:
         gives_its_page(PROGRAM)
         asyncio.run(hears())
         quit_(PROGRAM, app)
+        handover()
     finally:
         app.kill()
         log = DATA / 'messenger.log'

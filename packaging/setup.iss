@@ -67,21 +67,50 @@ Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#Program}"; Tasks: desktopicon
 Filename: "{app}\{#Program}"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
-{ Ask the running messenger to close: its files cannot be replaced meanwhile. }
-procedure CloseMessenger;
+var
+  Closed: Boolean;
+
+{ Ask the running messenger to close: its files cannot be replaced meanwhile.
+  Returns whether none is left running. }
+function CloseMessenger: Boolean;
 var
   Code: Integer;
   Installed: String;
 begin
   Installed := ExpandConstant('{app}\{#Program}');
-  if FileExists(Installed) then
-    Exec(Installed, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := not FileExists(Installed)
+    or not Exec(Installed, '--quit', '', SW_HIDE, ewWaitUntilTerminated, Code)
+    or (Code = 0);
+end;
+
+{ Whether the messenger itself started this installer, at the press of its
+  button (multogram_messenger\updates\handover.py). }
+function Updating: Boolean;
+begin
+  Result := GetEnv('MULTOGRAM_MESSENGER_RESUME') <> '';
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  CloseMessenger;
+  Closed := CloseMessenger;
   Result := '';
+  { Nobody is asked anything here, so nothing is changed under a running one. }
+  if Updating and not Closed then
+    Result := 'The messenger did not close';
+end;
+
+{ However the installation ended, the messenger opens again. It finds out by
+  itself whether it is the new one. }
+procedure DeinitializeSetup;
+var
+  Code: Integer;
+  Installed: String;
+begin
+  if not (Updating and Closed) then
+    Exit;
+  Installed := ExpandConstant('{app}\{#Program}');
+  if FileExists(Installed) then
+    Exec(Installed, '', '', SW_SHOWNORMAL, ewNoWait, Code);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

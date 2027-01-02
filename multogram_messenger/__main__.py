@@ -10,11 +10,14 @@ import signal
 import socket
 import sys
 from logging.handlers import RotatingFileHandler
-from typing import List, Optional
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 from multogram_messenger import APP_NAME, __version__, paths
 
 DEFAULT_PORT = 8710
+#: Seconds the page has to come back after an update before a window is opened.
+RETURN = 10
 
 
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
@@ -35,6 +38,9 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument('--quit', action='store_true',
                         help='close the messenger that is running')
     parser.add_argument('--verbose', action='store_true', help='detailed log')
+    # A new version starts itself with it to take the place of an old one
+    # (updates/handover.py).
+    parser.add_argument('--replace', metavar='PROGRAM', help=argparse.SUPPRESS)
     parser.add_argument('--version', action='version',
                         version=f'{APP_NAME} {__version__}')
     args = parser.parse_args(argv)
@@ -44,10 +50,15 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     return args
 
 
-def choose_port(host: str, wanted: int) -> int:
-    """The port asked for, else the usual one, else any free one."""
+def choose_port(host: str, wanted: int, another: bool = False) -> int:
+    """The port asked for, else the usual one, else any free one.
+
+    Args:
+        another: Whether any port is better than none when ``wanted`` is taken.
+    """
     family = socket.AF_INET6 if ':' in host else socket.AF_INET
-    for port in ([wanted] if wanted else [DEFAULT_PORT, 0]):
+    usual = [DEFAULT_PORT, 0]
+    for port in ([wanted, *(usual if another else [])] if wanted else usual):
         with socket.socket(family, socket.SOCK_STREAM) as probe:
             if os.name == 'posix':
                 # As the server itself does: else the port counts as taken for
@@ -62,11 +73,35 @@ def choose_port(host: str, wanted: int) -> int:
     raise SystemExit(f'Port {wanted} is taken, choose another with --port')
 
 
-async def run(args: argparse.Namespace) -> None:
+def started_with(args: argparse.Namespace, port: int) -> List[str]:
+    """The options that start the same messenger again, its token excepted:
+    other programs can see them."""
+    return ['--host', args.host, '--port', str(port),
+            *(part for name in args.allow_host for part in ('--allow-host', name)),
+            *(['--verbose'] if args.verbose else [])]
+
+
+def resumed_args(told: Dict[str, Any]) -> argparse.Namespace:
+    """The options of the version that was replaced by this one."""
+    token = ['--token', str(told['token'])] if told.get('token') else []
+    try:
+        return parse_args([*map(str, told.get('options') or ()), *token])
+    except (SystemExit, TypeError):                 # one of them is gone since
+        return parse_args(token)
+
+
+async def run(args: argparse.Namespace, told: Dict[str, Any]) -> None:
+    """
+    Args:
+        told: What the version before this one left (``updates.handover``),
+            empty at a usual start.
+    """
     # Imported here: --help and --version need none of it.
+    from multogram_messenger.messenger.service import MessengerService
     from multogram_messenger.server.access import PARAMETER, Access
     from multogram_messenger.server.app import Server
     from multogram_messenger import running
+    from multogram_messenger.updates import handover
     from multogram_messenger.window import open_window
 
     already = await asyncio.to_thread(running.address)
@@ -76,9 +111,13 @@ async def run(args: argparse.Namespace) -> None:
             open_window(already)
         return
 
-    port = choose_port(args.host, args.port)
+    port = choose_port(args.host, args.port, another=bool(told))
     access = Access(port, args.token, args.allow_host)
-    server = Server(args.host, port, access)
+    service = MessengerService(
+        failed_update=bool(told) and told.get('version') != __version__)
+    server = Server(args.host, port, access, service)
+    if not args.no_window:
+        handover.remember(started_with(args, port), access.token)
     await server.start()
     name = '127.0.0.1' if args.host in ('0.0.0.0', '::') else args.host
     origin = f'http://[{name}]:{port}' if ':' in name else f'http://{name}:{port}'
@@ -97,7 +136,9 @@ async def run(args: argparse.Namespace) -> None:
     waits = [asyncio.create_task(stopped.wait()),
              asyncio.create_task(server.asked_to_quit.wait())]
     if not args.no_window:
-        await asyncio.to_thread(open_window, address)
+        # After an update the page that asked for it is still open and returns.
+        if not (told and await server.somebody_came(RETURN)):
+            await asyncio.to_thread(open_window, address)
         # Like any application, it ends when its window is closed.
         waits.append(asyncio.create_task(server.everyone_left()))
     try:
@@ -126,7 +167,11 @@ def set_up_log(verbose: bool) -> None:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    args = parse_args(argv)
+    told = {}
+    if not (sys.argv[1:] if argv is None else argv):
+        from multogram_messenger.updates import handover
+        told = handover.resumed()
+    args = resumed_args(told) if told else parse_args(argv)
     if args.data:
         os.environ[paths.DATA_ENV] = args.data
         paths.use(args.data)
@@ -134,8 +179,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         from multogram_messenger import running
         return 0 if running.close() else 1
     set_up_log(args.verbose)
+    if args.replace:
+        from multogram_messenger.updates import handover
+        return handover.replace(Path(args.replace))
     try:
-        asyncio.run(run(args))
+        asyncio.run(run(args, told))
     except KeyboardInterrupt:
         pass
     return 0

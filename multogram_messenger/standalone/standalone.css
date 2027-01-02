@@ -123,3 +123,119 @@
 .sponsored.in-bar .sponsored-open {
 	display: none;
 }
+
+/* New versions of the messenger -------------------------------------------- */
+.settings-row.release-row {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.release-news {
+	max-height: min(46vh, 380px);
+	overflow-y: auto;
+	outline: none;
+}
+
+.release-news .spinner,
+.release-waiting .spinner {
+	margin: 20px auto;
+}
+
+.release-news h4 {
+	margin: 16px 0 6px;
+	font-size: var(--font-size-sm);
+	color: var(--text-muted-color);
+}
+
+.release-news h4:first-child {
+	margin-top: 0;
+}
+
+.release-news ul {
+	margin: 0;
+	padding-left: 18px;
+}
+
+.release-news li {
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.release-news li + li {
+	margin-top: 6px;
+}
+
+.release-news li::marker {
+	color: var(--accent-color);
+}
+
+.release p:empty {
+	display: none;
+}
+
+.release-note {
+	margin: 16px 0 0;
+	line-height: 1.5;
+}
+
+.release-command {
+	display: block;
+	margin-top: 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--surface-border-color);
+	border-radius: var(--radius);
+	background: var(--field-bg);
+	font-size: var(--font-size-sm);
+	user-select: all;
+}
+
+.release-command[hidden],
+.release-progress[hidden],
+.release-news[hidden] {
+	display: none;
+}
+
+.release-progress {
+	height: 4px;
+	margin-top: 16px;
+	border-radius: var(--radius-pill);
+	background: rgba(var(--accent-rgb), 0.16);
+	overflow: hidden;
+}
+
+.release-progress > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--brand-gradient-line);
+	transition: width 700ms linear;
+}
+
+.release-status {
+	margin: 8px 0 0;
+	font-size: var(--font-size-xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-muted-color);
+}
+
+.release-status.is-failed {
+	margin-top: 16px;
+	font-size: var(--font-size-sm);
+	color: var(--error-color);
+}
+
+.release-news[hidden] ~ .release-status.is-failed {
+	margin-top: 0;
+}
+
+.release-waiting {
+	text-align: center;
+}
+
+.dialog-body:has(.release-waiting) + .dialog-footer {
+	display: none;
+}
+
+.release-waiting p {
+	margin: 0 0 8px;
+	line-height: 1.5;
+}

@@ -6,6 +6,7 @@ once.
 """
 
 import atexit
+import functools
 import os
 import shutil
 import tempfile
@@ -18,10 +19,11 @@ os.environ['MULTOGRAM_MESSENGER_DATA'] = _DATA
 
 
 @pytest.fixture(autouse=True)
-def no_news(monkeypatch):
-    """The daily look for new versions finds nobody."""
-    from multogram_messenger.layers import download
+def no_internet(monkeypatch):
+    """The look for new versions finds nobody."""
+    from multogram_messenger import repository
 
-    def fetch(url=''):
+    @functools.wraps(repository.ask)
+    def ask(*_, **__):
         raise OSError('tests have no network')
-    monkeypatch.setattr(download, 'fetch', fetch)
+    monkeypatch.setattr(repository, 'ask', ask)

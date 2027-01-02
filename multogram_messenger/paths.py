@@ -31,13 +31,14 @@ def default_data_dir() -> Path:
 def use(folder) -> None:
     """Keep the data in ``folder``. Called before anything reads the paths."""
     global DATA_DIR, SESSIONS_DIR, CACHE_DIR, LOCKS_DIR, UPLOADS_DIR, SPEECH_DIR
-    global CATALOGUE_FILE, LAYERS_FILE
+    global UPDATES_DIR, CATALOGUE_FILE, LAYERS_FILE
     DATA_DIR = Path(folder).expanduser().resolve()
     SESSIONS_DIR = DATA_DIR / "sessions"
     CACHE_DIR = DATA_DIR / "cache"
     LOCKS_DIR = DATA_DIR / "locks"
     UPLOADS_DIR = DATA_DIR / "uploads"
     SPEECH_DIR = DATA_DIR / "speech"        # language packs, made on demand
+    UPDATES_DIR = DATA_DIR / "updates"      # a release on its way here
     CATALOGUE_FILE = DATA_DIR / "accounts.db"
     LAYERS_FILE = DATA_DIR / "layers.json"  # see the package ``layers``
 

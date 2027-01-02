@@ -1,12 +1,10 @@
 /**
  * Keeping up with new versions of Telegram: the question asked before an
- * account of an unknown version is opened, the part of the settings about the
- * daily check, and the word that a new messenger is out.
+ * account of an unknown version is opened, and the part of the settings about
+ * the daily check.
  */
 (function () {
   'use strict';
-
-  const SEEN_KEY = 'multogram-messenger.release-seen';
 
   const t = (key, params) => I18n.t(`standalone.layers.${key}`, params);
 
@@ -75,15 +73,10 @@
           </span>
           <input type="checkbox" id="layers-checks" checked />
         </label>
-        <div class="settings-row">
-          <span class="settings-row-label" id="layers-version"></span>
-          <button type="button" class="btn btn-secondary hidden" id="layers-release"></button>
-        </div>
       </div>
     </section>`);
 
   const checks = document.getElementById('layers-checks');
-  const release = document.getElementById('layers-release');
   let state = null;
 
   function show(answer) {
@@ -95,13 +88,7 @@
       // The date is a day, not a moment: no time zone may move it.
       date: I18n.formatDate(`${state.updated}T00:00:00Z`, { dateStyle: 'medium', timeZone: 'UTC' }),
     });
-    document.getElementById('layers-version').textContent = t('version', { version: state.version });
-    release.classList.toggle('hidden', !state.release);
-    release.textContent = state.release ? t('download', { version: state.release }) : '';
   }
-
-  const download = () => Links.openExternal(state.page);
-  release.addEventListener('click', download);
 
   checks.addEventListener('change', async () => {
     try {
@@ -112,24 +99,10 @@
     }
   });
 
-  // ---------------------------------------------------------------- the news
-
-  async function refresh() {
-    show(await WebSocketManager.request('layers_state'));
-    // Said once about each version; the settings go on saying it.
-    if (!state.release || localStorage.getItem(SEEN_KEY) === state.release) return;
-    localStorage.setItem(SEEN_KEY, state.release);
-    Toast.info({
-      message: t('released', { version: state.release }),
-      duration: 15000,
-      action: { labelKey: 'standalone.layers.open_page', onClick: download },
-    });
-  }
-
-  const quietly = () => refresh().catch((error) => console.warn('Layers:', error && error.message));
+  const quietly = () => WebSocketManager.request('layers_state').then(show)
+    .catch((error) => console.warn('Layers:', error && error.message));
 
   WebSocketManager.on('connected', quietly);
-  setInterval(() => { if (WebSocketManager.isConnected()) quietly(); }, 3600 * 1000);
   document.addEventListener('modal-shown', (event) => {
     if (event.detail && event.detail.modalId === 'settings-modal') quietly();
   });

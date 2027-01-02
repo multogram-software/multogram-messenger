@@ -42,6 +42,7 @@ from multogram_messenger.telegram.updates.subscriptions import (
 
 from .layers import LayersMixin
 from .login import LoginMixin
+from .releases import ReleasesMixin
 from .requests import RequestsMixin
 from .sessions import SessionPoolMixin
 from .sponsored import SponsoredMixin
@@ -53,6 +54,7 @@ _ENVELOPE = ('action', 'action_type', 'params')
 class MessengerService(
     SessionPoolMixin,
     LayersMixin,
+    ReleasesMixin,
     RequestsMixin,
     LoginMixin,
     SponsoredMixin,
@@ -72,7 +74,12 @@ class MessengerService(
 
     module_name = 'telegram'
 
-    def __init__(self, cache_limit: int = DEFAULT_MAX_BYTES) -> None:
+    def __init__(self, cache_limit: int = DEFAULT_MAX_BYTES,
+                 failed_update: bool = False) -> None:
+        """
+        Args:
+            failed_update: This launch was to bring a newer version and did not.
+        """
         self.logger = logging.getLogger('multogram_messenger')
         self._cache_limit = cache_limit
         self._loop: Optional[asyncio.AbstractEventLoop] = None
@@ -84,6 +91,7 @@ class MessengerService(
         self._init_sessions()
         self._init_requests()
         self._init_layers()
+        self._init_releases(failed_update)
         self._init_login()
         self._init_sponsored()
         # For a language several packs know, the first one is taken.
@@ -101,10 +109,13 @@ class MessengerService(
         await get_http_server().start()
         await self._sessions_db.initialise()
         self._layers_watch = asyncio.create_task(self._watch_layers())
+        self._releases_tidying = asyncio.create_task(self._tidy_releases())
 
     async def stop(self) -> None:
-        if self._layers_watch is not None:
-            self._layers_watch.cancel()
+        for task in (self._layers_watch, self._releases_tidying):
+            if task is not None:
+                task.cancel()
+        await asyncio.to_thread(self._updater.close)
         with self._updates_lock:
             listeners = list(self._updates_listeners.values())
             self._updates_listeners.clear()
@@ -143,6 +154,8 @@ class MessengerService(
             return await self._handle_login(message)
         if kind in self._layers_messages:
             return await self._handle_layers(message)
+        if kind in self._releases_messages:
+            return await self._handle_releases(message)
         if self.is_web_message(kind):
             return await self.handle_web_message(message, client)
         if self.handles(kind):
